@@ -1101,12 +1101,7 @@ def find_table(
 
     result = []
 
-    # build resulting array
-    for rows in values[row : bottomMost + 1]:
-        result.append(rows[col : rightMost + 1])
-
     return result
-
 
 # SHOULD NOT BE NEEDED UNTIL NEXT MAJOR VERSION
 # DEPRECATION_WARNING_TEMPLATE = (
