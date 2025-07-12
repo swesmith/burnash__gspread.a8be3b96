@@ -196,18 +196,17 @@ class Client:
 
         :returns: a list of :class:`~gspread.models.Spreadsheet` instances.
         """
+
+        return [
+            Spreadsheet(self.http_client, dict(title=x["name"], **x))
+            for x in spreadsheet_files
+        ]
         spreadsheet_files = self.list_spreadsheet_files(title)
 
         if title:
             spreadsheet_files = [
                 spread for spread in spreadsheet_files if title == spread["name"]
             ]
-
-        return [
-            Spreadsheet(self.http_client, dict(title=x["name"], **x))
-            for x in spreadsheet_files
-        ]
-
     def create(self, title: str, folder_id: Optional[str] = None) -> Spreadsheet:
         """Creates a new spreadsheet.
 
