@@ -281,13 +281,13 @@ class Worksheet:
         """Tab color style. Hex with RGB color values."""
         return self.get_tab_color()
 
-    def get_tab_color(self) -> Optional[str]:
+    def get_tab_color(self) ->Optional[str]:
         """Tab color style in hex format. String."""
-        tab_color = self._properties.get("tabColorStyle", {}).get("rgbColor", None)
-        if tab_color is None:
-            return None
-        return convert_colors_to_hex_value(**tab_color)
-
+        if "tabColorStyle" in self._properties:
+            rgb_color = self._properties["tabColorStyle"].get("rgbColor")
+            if rgb_color:
+                return convert_colors_to_hex_value(rgb_color)
+        return None
     def _get_sheet_property(self, property: str, default_value: Optional[T]) -> T:
         """return a property of this worksheet or default value if not found"""
         meta = self.client.fetch_sheet_metadata(self.spreadsheet_id)
