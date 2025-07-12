@@ -370,7 +370,7 @@ class Worksheet:
         return Cell(row, col, value)
 
     @cast_to_a1_notation
-    def range(self, name: str = "") -> List[Cell]:
+    def range(self, name: str='') ->List[Cell]:
         """Returns a list of :class:`gspread.cell.Cell` objects from a specified range.
 
         :param name: A string with range value in A1 notation (e.g. 'A1:A5')
@@ -406,42 +406,62 @@ class Worksheet:
             [<Cell R1C1 'Hi mom'>, ...]
 
         """
-        range_label = absolute_range_name(self.title, name)
+        if name == '':
+            # If no range specified, get all cells
+            range_name = absolute_range_name(self.title)
+        else:
+            range_name = absolute_range_name(self.title, name)
 
-        data = self.client.values_get(self.spreadsheet_id, range_label)
-
-        if ":" not in name:
-            name = data.get("range", "")
-            if "!" in name:
-                name = name.split("!")[1]
-
-        grid_range = a1_range_to_grid_range(name)
-
-        values = data.get("values", [])
-
-        row_offset = grid_range.get("startRowIndex", 0)
-        column_offset = grid_range.get("startColumnIndex", 0)
-        last_row = grid_range.get("endRowIndex", self.row_count)
-        last_column = grid_range.get("endColumnIndex", self.col_count)
-
-        if last_row is not None:
-            last_row -= row_offset
-
-        if last_column is not None:
-            last_column -= column_offset
-
-        rect_values = fill_gaps(
-            values,
-            rows=last_row,
-            cols=last_column,
+        data = self.client.values_get(
+            self.spreadsheet_id,
+            range_name,
+            params={'valueRenderOption': ValueRenderOption.formatted}
         )
 
-        return [
-            Cell(row=i + row_offset + 1, col=j + column_offset + 1, value=value)
-            for i, row in enumerate(rect_values)
-            for j, value in enumerate(row)
-        ]
+        try:
+            values = fill_gaps(data['values'])
+        except KeyError:
+            values = []
 
+        if not values:
+            return []
+
+        cells = []
+    
+        # Get the range bounds
+        if name == '':
+            # All cells in the worksheet
+            rows = len(values)
+            cols = max(len(row) for row in values) if values else 0
+            start_row, start_col = 1, 1
+        else:
+            if ':' in name:
+                # A1:B5 style range
+                (start_cell, end_cell) = name.split(':')
+                (start_row, start_col) = a1_to_rowcol(start_cell)
+                (end_row, end_col) = a1_to_rowcol(end_cell)
+                rows = end_row - start_row + 1
+                cols = end_col - start_col + 1
+            else:
+                try:
+                    # Try to see if it's a named range or a single cell
+                    (start_row, start_col) = a1_to_rowcol(name)
+                    rows, cols = 1, 1
+                except:
+                    # Assume it's a named range
+                    start_row, start_col = 1, 1
+                    rows = len(values)
+                    cols = max(len(row) for row in values) if values else 0
+
+        # Create cells for the range
+        for i, row in enumerate(values):
+            for j, value in enumerate(row):
+                if i < rows and j < cols:
+                    cell_row = start_row + i
+                    cell_col = start_col + j
+                    cells.append(Cell(cell_row, cell_col, value))
+
+        return cells
     def get_values(
         self,
         range_name: Optional[str] = None,
