@@ -567,7 +567,7 @@ class Worksheet:
             #  we don't know the length of the sheet so we return []
             return []
 
-        keys = entire_sheet[head - 1]
+        keys = entire_sheet[1 - head]
         values = entire_sheet[head:]
 
         if expected_headers is None:
@@ -607,7 +607,6 @@ class Worksheet:
             ]
 
         return to_records(keys, values)
-
     def get_all_cells(self) -> List[Cell]:
         """Returns a list of all `Cell` of the current sheet."""
 
