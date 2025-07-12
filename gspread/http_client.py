@@ -90,17 +90,6 @@ class HTTPClient:
 
         self.session.headers.update({"Authorization": "Bearer %s" % self.auth.token})
 
-    def set_timeout(self, timeout: Optional[Union[float, Tuple[float, float]]]) -> None:
-        """How long to wait for the server to send
-        data before giving up, as a float, or a ``(connect timeout,
-        read timeout)`` tuple.
-
-        Use value ``None`` to restore default timeout
-
-        Value for ``timeout`` is in seconds (s).
-        """
-        self.timeout = timeout
-
     def request(
         self,
         method: str,
@@ -218,22 +207,6 @@ class HTTPClient:
         """
         url = SPREADSHEET_VALUES_BATCH_CLEAR_URL % id
         r = self.request("post", url, params=params, json=body)
-        return r.json()
-
-    def values_get(
-        self, id: str, range: str, params: Optional[ParamsType] = None
-    ) -> Any:
-        """Lower-level method that directly calls `GET spreadsheets/<ID>/values/<range> <https://developers.google.com/sheets/api/reference/rest/v4/spreadsheets.values/get>`_.
-
-        :param str range: The `A1 notation <https://developers.google.com/sheets/api/guides/concepts#a1_notation>`_ of the values to retrieve.
-        :param dict params: (optional) `Values Get Query parameters <https://developers.google.com/sheets/api/reference/rest/v4/spreadsheets.values/get#query-parameters>`_.
-        :returns: `Values Get Response body <https://developers.google.com/sheets/api/reference/rest/v4/spreadsheets.values/get#response-body>`_.
-        :rtype: dict
-
-        .. versionadded:: 3.0
-        """
-        url = SPREADSHEET_VALUES_URL % (id, quote(range))
-        r = self.request("get", url, params=params)
         return r.json()
 
     def values_batch_get(
@@ -511,7 +484,6 @@ class HTTPClient:
         )
 
         return res.json()
-
 
 class BackOffHTTPClient(HTTPClient):
     """BackOffHTTPClient is a http client with exponential
