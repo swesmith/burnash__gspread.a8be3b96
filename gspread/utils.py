@@ -854,32 +854,31 @@ def convert_hex_to_colors_dict(hex_color: str) -> Mapping[str, float]:
         {'red': 0.2, 'green': 0.0, 'blue': 0.8}
 
     """
-    hex_color = hex_color.lstrip("#")
-
-    # Google API ColorStyle Reference:
-    # "The alpha value in the Color object isn't generally supported."
-    # https://developers.google.com/sheets/api/reference/rest/v4/spreadsheets/other#colorstyle
-    if len(hex_color) == 8:
-        hex_color = hex_color[:-2]
-
-    # Expand 3 character hex.
+    # Remove the '#' if present
+    if hex_color.startswith('#'):
+        hex_color = hex_color[1:]
+    
+    # Check if the hex string is valid (3 or 6 characters)
     if len(hex_color) == 3:
-        hex_color = "".join([char * 2 for char in hex_color])
-
-    if len(hex_color) != 6:
-        raise ValueError("Hex color code must be in the format '#RRGGBB'.")
-
+        # Convert 3-digit format to 6-digit format
+        hex_color = ''.join(c + c for c in hex_color)
+    elif len(hex_color) != 6:
+        raise ValueError("Hex color must be in the format '#RRGGBB' or '#RGB'")
+    
     try:
-        rgb_color = {
-            "red": int(hex_color[0:2], 16) / 255,
-            "green": int(hex_color[2:4], 16) / 255,
-            "blue": int(hex_color[4:6], 16) / 255,
+        # Convert hex to decimal values (0-255)
+        r = int(hex_color[0:2], 16)
+        g = int(hex_color[2:4], 16)
+        b = int(hex_color[4:6], 16)
+        
+        # Scale to 0-1 range
+        return {
+            'red': round(r / 255, 10),
+            'green': round(g / 255, 10),
+            'blue': round(b / 255, 10)
         }
-
-        return rgb_color
-    except ValueError as ex:
-        raise ValueError(f"Invalid character in hex color string: #{hex_color}") from ex
-
+    except ValueError:
+        raise ValueError("Invalid hex color format")
 
 def convert_colors_to_hex_value(
     red: float = 0.0, green: float = 0.0, blue: float = 0.0
