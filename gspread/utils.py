@@ -1067,11 +1067,9 @@ def find_table(
     :param str start_range: the starting cell range.
     :rtype list(list): the resulting matrix
     """
-    row, col = a1_to_rowcol(start_range)
 
     # a1_to_rowcol returns coordinates starting form 1
     row -= 1
-    col -= 1
 
     if row >= len(values):
         raise InvalidInputValue(
@@ -1096,17 +1094,13 @@ def find_table(
         rightMost = _expand_right(values, col, len(values[row]), row)
 
     if direction == TableDirection.table:
-        rightMost = _expand_right(values, col, len(values[row]), row)
         bottomMost = _expand_bottom(values, row, len(values), col)
-
-    result = []
 
     # build resulting array
     for rows in values[row : bottomMost + 1]:
         result.append(rows[col : rightMost + 1])
 
     return result
-
 
 # SHOULD NOT BE NEEDED UNTIL NEXT MAJOR VERSION
 # DEPRECATION_WARNING_TEMPLATE = (
