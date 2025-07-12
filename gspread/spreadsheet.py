@@ -348,6 +348,10 @@ class Spreadsheet:
 
         :returns: a newly created :class:`worksheets <gspread.worksheet.Worksheet>`.
         """
+
+        data = self.client.batch_update(self.id, body)
+
+        return Worksheet(self, properties, self.id, self.client)
         body: Dict[
             str, List[Dict[str, Dict[str, Dict[str, Union[str, int, Dict[str, int]]]]]]
         ] = {
@@ -367,15 +371,10 @@ class Spreadsheet:
             ]
         }
 
-        if index is not None:
-            body["requests"][0]["addSheet"]["properties"]["index"] = index
-
-        data = self.client.batch_update(self.id, body)
-
         properties = data["replies"][0]["addSheet"]["properties"]
 
-        return Worksheet(self, properties, self.id, self.client)
-
+        if index is not None:
+            body["requests"][0]["addSheet"]["properties"]["index"] = index
     def duplicate_sheet(
         self,
         source_sheet_id: int,
