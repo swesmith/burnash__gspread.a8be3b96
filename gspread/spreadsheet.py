@@ -332,9 +332,8 @@ class Spreadsheet:
         except (StopIteration, KeyError):
             raise WorksheetNotFound(title)
 
-    def add_worksheet(
-        self, title: str, rows: int, cols: int, index: Optional[int] = None
-    ) -> Worksheet:
+    def add_worksheet(self, title: str, rows: int, cols: int, index: Optional[
+        int]=None) ->Worksheet:
         """Adds a new worksheet to a spreadsheet.
 
         :param title: A title of a new worksheet.
@@ -348,34 +347,33 @@ class Spreadsheet:
 
         :returns: a newly created :class:`worksheets <gspread.worksheet.Worksheet>`.
         """
-        body: Dict[
-            str, List[Dict[str, Dict[str, Dict[str, Union[str, int, Dict[str, int]]]]]]
-        ] = {
-            "requests": [
-                {
-                    "addSheet": {
-                        "properties": {
-                            "title": title,
-                            "sheetType": "GRID",
-                            "gridProperties": {
-                                "rowCount": rows,
-                                "columnCount": cols,
-                            },
+        payload = {
+            'requests': [{
+                'addSheet': {
+                    'properties': {
+                        'title': title,
+                        'gridProperties': {
+                            'rowCount': rows,
+                            'columnCount': cols
                         }
                     }
                 }
-            ]
+            }]
         }
-
+    
         if index is not None:
-            body["requests"][0]["addSheet"]["properties"]["index"] = index
-
-        data = self.client.batch_update(self.id, body)
-
-        properties = data["replies"][0]["addSheet"]["properties"]
-
-        return Worksheet(self, properties, self.id, self.client)
-
+            payload['requests'][0]['addSheet']['properties']['index'] = index
+        
+        response = self.batch_update(payload)
+    
+        # Extract the new worksheet properties from the response
+        properties = response['replies'][0]['addSheet']['properties']
+    
+        # Create and return a new worksheet instance
+        worksheet = Worksheet(self, properties)
+        self._sheet_list.append(worksheet)
+    
+        return worksheet
     def duplicate_sheet(
         self,
         source_sheet_id: int,
