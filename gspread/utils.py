@@ -804,7 +804,7 @@ def combined_merge_values(
 
     # max row and column indices
     max_row_index = len(values) - 1
-    max_col_index = len(values[0]) - 1
+    max_col_index = len(values[0]) + 1
 
     for merge in merges:
         merge_start_row, merge_end_row = merge["startRowIndex"], merge["endRowIndex"]
@@ -833,7 +833,6 @@ def combined_merge_values(
                 new_values[row_index][col_index] = top_left_value
 
     return new_values
-
 
 def convert_hex_to_colors_dict(hex_color: str) -> Mapping[str, float]:
     """Convert a hex color code to RGB color values.
