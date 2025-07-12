@@ -255,11 +255,6 @@ class Worksheet:
         return self._properties["gridProperties"]["columnCount"]
 
     @property
-    def column_count(self) -> int:
-        """Number of columns"""
-        return self.col_count
-
-    @property
     def frozen_row_count(self) -> int:
         """Number of frozen rows."""
         return self._properties["gridProperties"].get("frozenRowCount", 0)
@@ -280,13 +275,6 @@ class Worksheet:
     def tab_color(self) -> Optional[str]:
         """Tab color style. Hex with RGB color values."""
         return self.get_tab_color()
-
-    def get_tab_color(self) -> Optional[str]:
-        """Tab color style in hex format. String."""
-        tab_color = self._properties.get("tabColorStyle", {}).get("rgbColor", None)
-        if tab_color is None:
-            return None
-        return convert_colors_to_hex_value(**tab_color)
 
     def _get_sheet_property(self, property: str, default_value: Optional[T]) -> T:
         """return a property of this worksheet or default value if not found"""
@@ -1016,91 +1004,6 @@ class Worksheet:
             return values
         raise ValueError("return_type must be either ValueRange or ListOfLists")
 
-    def batch_get(
-        self,
-        ranges: Iterable[str],
-        major_dimension: Optional[Dimension] = None,
-        value_render_option: Optional[ValueRenderOption] = None,
-        date_time_render_option: Optional[DateTimeOption] = None,
-    ) -> List[ValueRange]:
-        """Returns one or more ranges of values from the sheet.
-
-        :param list ranges: List of cell ranges in the A1 notation or named
-            ranges.
-
-        :param str major_dimension: (optional) The major dimension of the
-            values. `Dimension.rows` ("ROWS") or `Dimension.cols` ("COLUMNS").
-            Defaults to Dimension.rows
-        :type major_dimension: :class:`~gspread.utils.Dimension`
-
-        :param value_render_option: (optional) Determines how values should
-            be rendered in the output. See `ValueRenderOption`_ in
-            the Sheets API.
-
-            Possible values are:
-
-            ``ValueRenderOption.formatted``
-                (default) Values will be calculated and formatted according
-                to the cell's formatting. Formatting is based on the
-                spreadsheet's locale, not the requesting user's locale.
-
-            ``ValueRenderOption.unformatted``
-                Values will be calculated, but not formatted in the reply.
-                For example, if A1 is 1.23 and A2 is =A1 and formatted as
-                currency, then A2 would return the number 1.23.
-
-            ``ValueRenderOption.formula``
-                Values will not be calculated. The reply will include
-                the formulas. For example, if A1 is 1.23 and A2 is =A1 and
-                formatted as currency, then A2 would return "=A1".
-
-            .. _ValueRenderOption: https://developers.google.com/sheets/api/reference/rest/v4/ValueRenderOption
-
-        :type value_render_option: :class:`~gspread.utils.ValueRenderOption`
-
-        :param str date_time_render_option: (optional) How dates, times, and
-            durations should be represented in the output.
-
-            Possible values are:
-
-            ``DateTimeOption.serial_number``
-                (default) Instructs date, time, datetime, and duration fields
-                to be output as doubles in "serial number" format,
-                as popularized by Lotus 1-2-3.
-
-            ``DateTimeOption.formatted_string``
-                Instructs date, time, datetime, and duration fields to be output
-                as strings in their given number format
-                (which depends on the spreadsheet locale).
-
-            .. note::
-
-                This is ignored if ``value_render_option`` is ``ValueRenderOption.formatted``.
-
-            The default ``date_time_render_option`` is ``DateTimeOption.serial_number``.
-        :type date_time_render_option: :class:`~gspread.utils.DateTimeOption`
-
-        .. versionadded:: 3.3
-
-        Examples::
-
-            # Read values from 'A1:B2' range and 'F12' cell
-            worksheet.batch_get(['A1:B2', 'F12'])
-        """
-        ranges = [absolute_range_name(self.title, r) for r in ranges if r]
-
-        params: ParamsType = {
-            "majorDimension": major_dimension,
-            "valueRenderOption": value_render_option,
-            "dateTimeRenderOption": date_time_render_option,
-        }
-
-        response = self.client.values_batch_get(
-            self.spreadsheet_id, ranges=ranges, params=params
-        )
-
-        return [ValueRange.from_json(x) for x in response["valueRanges"]]
-
     def update(
         self,
         values: Iterable[Iterable[Any]],
@@ -1741,21 +1644,6 @@ class Worksheet:
         """
         return self._auto_resize(start_column_index, end_column_index, Dimension.cols)
 
-    def rows_auto_resize(
-        self, start_row_index: int, end_row_index: int
-    ) -> JSONResponse:
-        """Updates the size of rows or columns in the  worksheet.
-
-        Index start from 0
-
-        :param start_row_index: The index (inclusive) to begin resizing
-        :param end_row_index: The index (exclusive) to finish resizing
-
-
-        .. versionadded:: 5.3.3
-        """
-        return self._auto_resize(start_row_index, end_row_index, Dimension.rows)
-
     def add_rows(self, rows: int) -> None:
         """Adds rows to worksheet.
 
@@ -1764,15 +1652,6 @@ class Worksheet:
 
         """
         self.resize(rows=self.row_count + rows)
-
-    def add_cols(self, cols: int) -> None:
-        """Adds columns to worksheet.
-
-        :param cols: Number of new columns to add.
-        :type cols: int
-
-        """
-        self.resize(cols=self.col_count + cols)
 
     def append_row(
         self,
@@ -2129,46 +2008,6 @@ class Worksheet:
 
         return self.client.batch_update(self.spreadsheet_id, body)
 
-    def delete_dimension(
-        self, dimension: Dimension, start_index: int, end_index: Optional[int] = None
-    ) -> JSONResponse:
-        """Deletes multi rows from the worksheet at the specified index.
-
-        :param dimension: A dimension to delete. ``Dimension.rows`` or ``Dimension.cols``.
-        :type dimension: :class:`~gspread.utils.Dimension`
-        :param int start_index: Index of a first row for deletion.
-        :param int end_index: Index of a last row for deletion. When
-            ``end_index`` is not specified this method only deletes a single
-            row at ``start_index``.
-        """
-        if end_index is None:
-            end_index = start_index
-
-        body = {
-            "requests": [
-                {
-                    "deleteDimension": {
-                        "range": {
-                            "sheetId": self.id,
-                            "dimension": dimension,
-                            "startIndex": start_index - 1,
-                            "endIndex": end_index,
-                        }
-                    }
-                }
-            ]
-        }
-
-        res = self.client.batch_update(self.spreadsheet_id, body)
-        if end_index is None:
-            end_index = start_index
-        num_deleted = end_index - start_index + 1
-        if dimension == Dimension.rows:
-            self._properties["gridProperties"]["rowCount"] -= num_deleted
-        elif dimension == Dimension.cols:
-            self._properties["gridProperties"]["columnCount"] -= num_deleted
-        return res
-
     def delete_rows(
         self, start_index: int, end_index: Optional[int] = None
     ) -> JSONResponse:
@@ -2189,18 +2028,6 @@ class Worksheet:
 
         """
         return self.delete_dimension(Dimension.rows, start_index, end_index)
-
-    def delete_columns(
-        self, start_index: int, end_index: Optional[int] = None
-    ) -> JSONResponse:
-        """Deletes multiple columns from the worksheet at the specified index.
-
-        :param int start_index: Index of a first column for deletion.
-        :param int end_index: Index of a last column for deletion.
-            When end_index is not specified this method only deletes a single
-            column at ``start_index``.
-        """
-        return self.delete_dimension(Dimension.cols, start_index, end_index)
 
     def clear(self) -> JSONResponse:
         """Clears all cells in the worksheet."""
@@ -2275,35 +2102,6 @@ class Worksheet:
 
         return func(match, cells)
 
-    def _list_cells(
-        self,
-        values: Sequence[Sequence[Union[str, int, float]]],
-        in_row: Optional[int] = None,
-        in_column: Optional[int] = None,
-    ) -> List[Cell]:
-        """Returns a list of ``Cell`` instances scoped by optional
-        ``in_row``` or ``in_column`` values (both one-based).
-        """
-        if in_row is not None and in_column is not None:
-            raise TypeError("Either 'in_row' or 'in_column' should be specified.")
-
-        if in_column is not None:
-            return [
-                Cell(row=i + 1, col=in_column, value=str(row[in_column - 1]))
-                for i, row in enumerate(values)
-            ]
-        elif in_row is not None:
-            return [
-                Cell(row=in_row, col=j + 1, value=str(value))
-                for j, value in enumerate(values[in_row - 1])
-            ]
-        else:
-            return [
-                Cell(row=i + 1, col=j + 1, value=str(value))
-                for i, row in enumerate(values)
-                for j, value in enumerate(row)
-            ]
-
     def find(
         self,
         query: Union[str, re.Pattern],
@@ -2357,48 +2155,6 @@ class Worksheet:
             for elem in self._finder(filter, query, case_sensitive, in_row, in_column)
         ]
 
-    def freeze(
-        self, rows: Optional[int] = None, cols: Optional[int] = None
-    ) -> JSONResponse:
-        """Freeze rows and/or columns on the worksheet.
-
-        :param rows: Number of rows to freeze.
-        :param cols: Number of columns to freeze.
-        """
-        grid_properties = {}
-
-        if rows is not None:
-            grid_properties["frozenRowCount"] = rows
-
-        if cols is not None:
-            grid_properties["frozenColumnCount"] = cols
-
-        if not grid_properties:
-            raise TypeError("Either 'rows' or 'cols' should be specified.")
-
-        fields = ",".join("gridProperties/%s" % p for p in grid_properties.keys())
-
-        body = {
-            "requests": [
-                {
-                    "updateSheetProperties": {
-                        "properties": {
-                            "sheetId": self.id,
-                            "gridProperties": grid_properties,
-                        },
-                        "fields": fields,
-                    }
-                }
-            ]
-        }
-
-        res = self.client.batch_update(self.spreadsheet_id, body)
-        if rows is not None:
-            self._properties["gridProperties"]["frozenRowCount"] = rows
-        if cols is not None:
-            self._properties["gridProperties"]["frozenColumnCount"] = cols
-        return res
-
     @cast_to_a1_notation
     def set_basic_filter(self, name: Optional[str] = None) -> Any:
         """Add a basic filter to the worksheet. If a range or boundaries
@@ -2424,23 +2180,6 @@ class Worksheet:
         )
 
         body = {"requests": [{"setBasicFilter": {"filter": {"range": grid_range}}}]}
-
-        return self.client.batch_update(self.spreadsheet_id, body)
-
-    def clear_basic_filter(self) -> JSONResponse:
-        """Remove the basic filter from a worksheet.
-
-        .. versionadded:: 3.4
-        """
-        body = {
-            "requests": [
-                {
-                    "clearBasicFilter": {
-                        "sheetId": self.id,
-                    }
-                }
-            ]
-        }
 
         return self.client.batch_update(self.spreadsheet_id, body)
 
@@ -2494,37 +2233,6 @@ class Worksheet:
         properties = data["replies"][0]["duplicateSheet"]["properties"]
 
         return Worksheet(spreadsheet, properties, spreadsheet_id, client)
-
-    def duplicate(
-        self,
-        insert_sheet_index: Optional[int] = None,
-        new_sheet_id: Optional[int] = None,
-        new_sheet_name: Optional[str] = None,
-    ) -> "Worksheet":
-        """Duplicate the sheet.
-
-        :param int insert_sheet_index: (optional) The zero-based index
-            where the new sheet should be inserted. The index of all sheets
-            after this are incremented.
-        :param int new_sheet_id: (optional) The ID of the new sheet.
-            If not set, an ID is chosen. If set, the ID must not conflict with
-            any existing sheet ID. If set, it must be non-negative.
-        :param str new_sheet_name: (optional) The name of the new sheet.
-            If empty, a new name is chosen for you.
-
-        :returns: a newly created :class:`gspread.worksheet.Worksheet`.
-
-        .. versionadded:: 3.1
-        """
-        return Worksheet._duplicate(
-            self.client,
-            self.spreadsheet_id,
-            self.id,
-            self.spreadsheet,
-            insert_sheet_index=insert_sheet_index,
-            new_sheet_id=new_sheet_id,
-            new_sheet_name=new_sheet_name,
-        )
 
     def copy_to(
         self,
@@ -2919,35 +2627,6 @@ class Worksheet:
         }
         return self.client.batch_update(self.spreadsheet_id, body)
 
-    def _add_dimension_group(
-        self, start: int, end: int, dimension: Dimension
-    ) -> JSONResponse:
-        """
-        update this sheet by grouping 'dimension'
-
-        :param int start: The start (inclusive) of the group
-        :param int end: The end (exclusive) of the grou
-        :param str dimension: The dimension to group, can be one of
-            ``ROWS`` or ``COLUMNS``.
-        :type diension: :class:`~gspread.utils.Dimension`
-        """
-        body = {
-            "requests": [
-                {
-                    "addDimensionGroup": {
-                        "range": {
-                            "sheetId": self.id,
-                            "dimension": dimension,
-                            "startIndex": start,
-                            "endIndex": end,
-                        },
-                    }
-                }
-            ]
-        }
-
-        return self.client.batch_update(self.spreadsheet_id, body)
-
     def add_dimension_group_columns(self, start: int, end: int) -> JSONResponse:
         """
         Group columns in order to hide them in the UI.
@@ -3149,17 +2828,6 @@ class Worksheet:
         """
         return self._unhide_dimension(start, end, Dimension.cols)
 
-    def unhide_rows(self, start: int, end: int) -> JSONResponse:
-        """
-        Explicitly unhide the given row index range.
-
-        Index start from 0.
-
-        :param int start: The (inclusive) starting row to hide
-        :param int end: The (exclusive) end row to hide
-        """
-        return self._unhide_dimension(start, end, Dimension.rows)
-
     def _set_hidden_flag(self, hidden: bool) -> JSONResponse:
         """Send the appropriate request to hide/show the current worksheet"""
 
@@ -3307,90 +2975,6 @@ class Worksheet:
                     }
                 }
             ]
-        }
-
-        return self.client.batch_update(self.spreadsheet_id, body)
-
-    def add_validation(
-        self,
-        range: str,
-        condition_type: ValidationConditionType,
-        values: Iterable[Any],
-        inputMessage: Optional[str] = None,
-        strict: bool = False,
-        showCustomUi: bool = False,
-    ) -> Any:
-        """Adds a data validation rule to any given range.
-
-        .. note::
-
-            ``condition_type`` values are explained here: `ConditionType`_
-
-            .. _ConditionType: https://developers.google.com/sheets/api/reference/rest/v4/spreadsheets/other#ConditionType
-
-
-        :param str source: The A1 notation of the source range to move
-        :param condition_type: The sort of condition to apply.
-        :param values: List of condition values.
-        :type values: Any
-        :param str inputMessage: Message to show for the validation.
-        :param bool strict: Whether to reject invalid data or not.
-        :param bool showCustomUi: Whether to show a custom UI(Dropdown) for list values.
-
-        **Examples**
-
-        .. code-block:: python
-
-            import gspread
-            from gspread.utils import ValidationConditionType
-
-
-            ...
-
-            ws = spreadsheet.sheet1
-
-            ws.add_validation(
-                'A1',
-                ValidationConditionType.number_greater,
-                [10],
-                strict=True,
-                inputMessage='Value must be greater than 10',
-            )
-
-            ws.add_validation(
-                'C2:C7',
-                ValidationConditionType.one_of_list,
-                ['Yes','No'],
-                showCustomUi=True
-            )
-        """
-
-        if not isinstance(condition_type, ValidationConditionType):
-            raise TypeError(
-                "condition_type param should be a valid ValidationConditionType."
-            )
-
-        grid = a1_range_to_grid_range(range, self.id)
-
-        body = {
-            "requests": [
-                {
-                    "setDataValidation": {
-                        "range": grid,
-                        "rule": {
-                            "condition": {
-                                "type": condition_type,
-                                "values": [
-                                    ({"userEnteredValue": value}) for value in values
-                                ],
-                            },
-                            "showCustomUi": showCustomUi,
-                            "strict": strict,
-                            "inputMessage": inputMessage,
-                        },
-                    }
-                }
-            ],
         }
 
         return self.client.batch_update(self.spreadsheet_id, body)
