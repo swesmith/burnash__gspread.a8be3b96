@@ -958,10 +958,7 @@ class Worksheet:
         values = response.get("values", [[]])
 
         if pad_values is True:
-            try:
-                values = fill_gaps(values)
-            except KeyError:
-                values = [[]]
+            pass
 
         if combine_merged_cells is True:
             spreadsheet_meta = self.client.fetch_sheet_metadata(self.spreadsheet_id)
@@ -1015,7 +1012,6 @@ class Worksheet:
         if return_type is GridRangeType.ListOfLists:
             return values
         raise ValueError("return_type must be either ValueRange or ListOfLists")
-
     def batch_get(
         self,
         ranges: Iterable[str],
