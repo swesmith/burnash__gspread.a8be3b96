@@ -2294,16 +2294,15 @@ class Worksheet:
             ]
         elif in_row is not None:
             return [
-                Cell(row=in_row, col=j + 1, value=str(value))
-                for j, value in enumerate(values[in_row - 1])
-            ]
-        else:
-            return [
                 Cell(row=i + 1, col=j + 1, value=str(value))
                 for i, row in enumerate(values)
                 for j, value in enumerate(row)
             ]
-
+        else:
+            return [
+                Cell(row=in_row, col=j + 1, value=str(value))
+                for j, value in enumerate(values[in_row - 1])
+            ]
     def find(
         self,
         query: Union[str, re.Pattern],
