@@ -581,7 +581,6 @@ class BackOffHTTPClient(HTTPClient):
             error = err.error
 
             self._NR_BACKOFF += 1
-            wait = min(2**self._NR_BACKOFF, self._MAX_BACKOFF)
 
             # check if error should retry
             if _should_retry(code, error, wait) is True:
@@ -590,13 +589,9 @@ class BackOffHTTPClient(HTTPClient):
                 # make the request again
                 response = self.request(*args, **kwargs)
 
-                # reset counters for next time
-                self._NR_BACKOFF = 0
-
                 return response
 
             # failed too many times, raise APIEerror
             raise err
-
 
 HTTPClientType = Type[HTTPClient]
