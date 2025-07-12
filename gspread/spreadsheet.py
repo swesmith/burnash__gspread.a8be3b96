@@ -305,6 +305,15 @@ class Spreadsheet:
         return worksheets
 
     def worksheet(self, title: str) -> Worksheet:
+        try:
+            item = finditem(
+                lambda x: x["properties"]["title"] == title,
+                sheet_data["sheets"],
+            )
+            return Worksheet(self, item["properties"], self.id, self.client)
+        except (StopIteration, KeyError):
+            raise WorksheetNotFound(title)
+        sheet_data = self.fetch_sheet_metadata()
         """Returns a worksheet with specified `title`.
 
         :param title: A title of a worksheet. If there're multiple
@@ -322,16 +331,6 @@ class Spreadsheet:
         >>> sht = client.open('Sample one')
         >>> worksheet = sht.worksheet('Annual bonuses')
         """
-        sheet_data = self.fetch_sheet_metadata()
-        try:
-            item = finditem(
-                lambda x: x["properties"]["title"] == title,
-                sheet_data["sheets"],
-            )
-            return Worksheet(self, item["properties"], self.id, self.client)
-        except (StopIteration, KeyError):
-            raise WorksheetNotFound(title)
-
     def add_worksheet(
         self, title: str, rows: int, cols: int, index: Optional[int] = None
     ) -> Worksheet:
