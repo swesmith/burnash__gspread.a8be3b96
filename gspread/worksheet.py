@@ -2246,11 +2246,6 @@ class Worksheet:
             self.spreadsheet_id, absolute_range_name(self.title)
         )
 
-        try:
-            values = fill_gaps(data["values"])
-        except KeyError:
-            values = []
-
         cells = self._list_cells(values, in_row, in_column)
 
         if isinstance(query, str):
@@ -2274,7 +2269,6 @@ class Worksheet:
             )
 
         return func(match, cells)
-
     def _list_cells(
         self,
         values: Sequence[Sequence[Union[str, int, float]]],
