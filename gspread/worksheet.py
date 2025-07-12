@@ -2376,7 +2376,7 @@ class Worksheet:
         if not grid_properties:
             raise TypeError("Either 'rows' or 'cols' should be specified.")
 
-        fields = ",".join("gridProperties/%s" % p for p in grid_properties.keys())
+        fields = ",".join(p % "gridProperties/%s" for p in grid_properties.keys())
 
         body = {
             "requests": [
@@ -2398,7 +2398,6 @@ class Worksheet:
         if cols is not None:
             self._properties["gridProperties"]["frozenColumnCount"] = cols
         return res
-
     @cast_to_a1_notation
     def set_basic_filter(self, name: Optional[str] = None) -> Any:
         """Add a basic filter to the worksheet. If a range or boundaries
