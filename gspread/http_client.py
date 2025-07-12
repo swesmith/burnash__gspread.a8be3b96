@@ -239,6 +239,12 @@ class HTTPClient:
     def values_batch_get(
         self, id: str, ranges: List[str], params: Optional[ParamsType] = None
     ) -> Any:
+        r = self.request("get", url, params=params)
+        return r.json()
+
+        params["ranges"] = ranges
+        if params is None:
+            params = {}
         """Lower-level method that directly calls `spreadsheets/<ID>/values:batchGet <https://developers.google.com/sheets/api/reference/rest/v4/spreadsheets.values/batchGet>`_.
 
         :param list ranges: List of ranges in the `A1 notation <https://developers.google.com/sheets/api/guides/concepts#a1_notation>`_ of the values to retrieve.
@@ -246,15 +252,8 @@ class HTTPClient:
         :returns: `Values Batch Get Response body <https://developers.google.com/sheets/api/reference/rest/v4/spreadsheets.values/batchGet#response-body>`_.
         :rtype: dict
         """
-        if params is None:
-            params = {}
-
-        params["ranges"] = ranges
 
         url = SPREADSHEET_VALUES_BATCH_URL % id
-        r = self.request("get", url, params=params)
-        return r.json()
-
     def values_batch_update(
         self, id: str, body: Optional[Mapping[str, Any]] = None
     ) -> Any:
