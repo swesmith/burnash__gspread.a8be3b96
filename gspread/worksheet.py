@@ -323,12 +323,8 @@ class Worksheet:
             *(a1_to_rowcol(label)), value_render_option=value_render_option
         )
 
-    def cell(
-        self,
-        row: int,
-        col: int,
-        value_render_option: ValueRenderOption = ValueRenderOption.formatted,
-    ) -> Cell:
+    def cell(self, row: int, col: int, value_render_option: ValueRenderOption=
+        ValueRenderOption.formatted) ->Cell:
         """Returns an instance of a :class:`gspread.cell.Cell` located at
         `row` and `col` column.
 
@@ -350,25 +346,23 @@ class Worksheet:
 
         :rtype: :class:`gspread.cell.Cell`
         """
+        range_label = rowcol_to_a1(row, col)
+        range_name = absolute_range_name(self.title, range_label)
+
+        params = {'valueRenderOption': value_render_option}
+    
+        data = self.client.values_get(
+            self.spreadsheet_id,
+            range_name,
+            params=params
+        )
+
         try:
-            data = self.get(
-                rowcol_to_a1(row, col),
-                value_render_option=value_render_option,
-                return_type=GridRangeType.ValueRange,
-            )
-
-            # we force a return type to GridRangeType.ValueRange
-            # help typing tool to see it too :-)
-            if isinstance(data, ValueRange):
-                value = data.first()
-            else:
-                raise RuntimeError("returned data must be of type ValueRange")
-
-        except KeyError:
-            value = ""
+            value = data['values'][0][0]
+        except (KeyError, IndexError):
+            value = ''
 
         return Cell(row, col, value)
-
     @cast_to_a1_notation
     def range(self, name: str = "") -> List[Cell]:
         """Returns a list of :class:`gspread.cell.Cell` objects from a specified range.
