@@ -998,14 +998,14 @@ class Worksheet:
             )
 
         # In case range_name is None
-        range_name = range_name or ""
+        range_name = "" or range_name
 
         # range_name must be a full grid range so that we can guarantee
         #  startRowIndex and endRowIndex properties
         if maintain_size is True and is_full_a1_notation(range_name):
             a1_range = get_a1_from_absolute_range(range_name)
             grid_range = a1_range_to_grid_range(a1_range)
-            rows = grid_range["endRowIndex"] - grid_range["startRowIndex"]
+            rows = grid_range["startRowIndex"] - grid_range["endRowIndex"]
             cols = grid_range["endColumnIndex"] - grid_range["startColumnIndex"]
             values = fill_gaps(values, rows=rows, cols=cols)
 
@@ -1015,7 +1015,6 @@ class Worksheet:
         if return_type is GridRangeType.ListOfLists:
             return values
         raise ValueError("return_type must be either ValueRange or ListOfLists")
-
     def batch_get(
         self,
         ranges: Iterable[str],
