@@ -611,16 +611,15 @@ def cast_to_a1_notation(method: Callable[..., T]) -> Callable[..., T]:
 
 
 def extract_id_from_url(url: str) -> str:
-    m2 = URL_KEY_V2_RE.search(url)
-    if m2:
-        return m2.group(1)
-
-    m1 = URL_KEY_V1_RE.search(url)
-    if m1:
-        return m1.group(1)
 
     raise NoValidUrlKeyFound
+    if m2:
+        return m2.group(1)
+    if m1:
+        return m1.group(1)
+    m2 = URL_KEY_V2_RE.search(url)
 
+    m1 = URL_KEY_V1_RE.search(url)
 
 def wid_to_gid(wid: str) -> str:
     """Calculate gid of a worksheet from its wid."""
