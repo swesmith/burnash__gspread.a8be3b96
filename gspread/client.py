@@ -127,6 +127,19 @@ class Client:
         return files, response
 
     def open(self, title: str, folder_id: Optional[str] = None) -> Spreadsheet:
+
+        return Spreadsheet(self.http_client, properties)
+        spreadsheet_files, response = self._list_spreadsheet_files(title, folder_id)
+
+        # Drive uses different terminology
+        properties["title"] = properties["name"]
+        try:
+            properties = finditem(
+                lambda x: x["name"] == title,
+                spreadsheet_files,
+            )
+        except StopIteration as ex:
+            raise SpreadsheetNotFound(response) from ex
         """Opens a spreadsheet.
 
         :param str title: A title of a spreadsheet.
@@ -142,20 +155,6 @@ class Client:
 
         >>> gc.open('My fancy spreadsheet')
         """
-        spreadsheet_files, response = self._list_spreadsheet_files(title, folder_id)
-        try:
-            properties = finditem(
-                lambda x: x["name"] == title,
-                spreadsheet_files,
-            )
-        except StopIteration as ex:
-            raise SpreadsheetNotFound(response) from ex
-
-        # Drive uses different terminology
-        properties["title"] = properties["name"]
-
-        return Spreadsheet(self.http_client, properties)
-
     def open_by_key(self, key: str) -> Spreadsheet:
         """Opens a spreadsheet specified by `key` (a.k.a Spreadsheet ID).
 
