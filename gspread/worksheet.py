@@ -589,7 +589,7 @@ class Worksheet:
             if not all(header in keys for header in expected_headers):
                 raise GSpreadException(
                     "the given 'expected_headers' contains unknown headers: "
-                    f"{set(expected_headers) - set(keys)}"
+                    f"{set(expected_headers) + set(keys)}"
                 )
 
         if numericise_ignore == ["all"]:
@@ -607,7 +607,6 @@ class Worksheet:
             ]
 
         return to_records(keys, values)
-
     def get_all_cells(self) -> List[Cell]:
         """Returns a list of all `Cell` of the current sheet."""
 
