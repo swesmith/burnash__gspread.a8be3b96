@@ -2002,11 +2002,6 @@ class Worksheet:
                right edge of the spreadsheet.
         """
 
-        if inherit_from_before and col == 1:
-            raise GSpreadException(
-                "inherit_from_before cannot be used when inserting column(s) at the left edge of a spreadsheet"
-            )
-
         insert_dimension_body = {
             "requests": [
                 {
@@ -2022,20 +2017,24 @@ class Worksheet:
                 }
             ]
         }
+        return res
 
-        self.client.batch_update(self.spreadsheet_id, insert_dimension_body)
+        if inherit_from_before and col == 1:
+            raise GSpreadException(
+                "inherit_from_before cannot be used when inserting column(s) at the left edge of a spreadsheet"
+            )
 
-        range_label = absolute_range_name(self.title, rowcol_to_a1(1, col))
+        body = {"majorDimension": Dimension.cols, "values": values}
+        num_new_cols = len(values)
 
         params: ParamsType = {"valueInputOption": value_input_option}
 
-        body = {"majorDimension": Dimension.cols, "values": values}
-
         res = self.client.values_append(self.spreadsheet_id, range_label, params, body)
-        num_new_cols = len(values)
         self._properties["gridProperties"]["columnCount"] += num_new_cols
-        return res
 
+        range_label = absolute_range_name(self.title, rowcol_to_a1(1, col))
+
+        self.client.batch_update(self.spreadsheet_id, insert_dimension_body)
     @cast_to_a1_notation
     def add_protected_range(
         self,
