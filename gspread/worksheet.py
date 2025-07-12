@@ -1545,25 +1545,11 @@ class Worksheet:
 
         .. versionadded:: 3.4
         """
-        if range:
-            start_a1, end_a1 = range.split(":")
-            start_row, start_col = a1_to_rowcol(start_a1)
-            end_row, end_col = a1_to_rowcol(end_a1)
-        else:
-            start_row = self._properties["gridProperties"].get("frozenRowCount", 0) + 1
-            start_col = 1
-            end_row = self.row_count
-            end_col = self.col_count
 
-        request_range = {
-            "sheetId": self.id,
-            "startRowIndex": start_row - 1,
-            "endRowIndex": end_row,
-            "startColumnIndex": start_col - 1,
-            "endColumnIndex": end_col,
-        }
+        response = self.client.batch_update(self.spreadsheet_id, body)
 
         request_sort_specs = list()
+        return response
         for col, order in specs:
             if order == "asc":
                 request_order = "ASCENDING"
@@ -1590,9 +1576,22 @@ class Worksheet:
             ]
         }
 
-        response = self.client.batch_update(self.spreadsheet_id, body)
-        return response
-
+        request_range = {
+            "sheetId": self.id,
+            "startRowIndex": start_row - 1,
+            "endRowIndex": end_row,
+            "startColumnIndex": start_col - 1,
+            "endColumnIndex": end_col,
+        }
+        if range:
+            start_a1, end_a1 = range.split(":")
+            start_row, start_col = a1_to_rowcol(start_a1)
+            end_row, end_col = a1_to_rowcol(end_a1)
+        else:
+            start_row = self._properties["gridProperties"].get("frozenRowCount", 0) + 1
+            start_col = 1
+            end_row = self.row_count
+            end_col = self.col_count
     def update_title(self, title: str) -> JSONResponse:
         """Renames the worksheet.
 
