@@ -2360,23 +2360,19 @@ class Worksheet:
     def freeze(
         self, rows: Optional[int] = None, cols: Optional[int] = None
     ) -> JSONResponse:
-        """Freeze rows and/or columns on the worksheet.
-
-        :param rows: Number of rows to freeze.
-        :param cols: Number of columns to freeze.
-        """
-        grid_properties = {}
-
-        if rows is not None:
-            grid_properties["frozenRowCount"] = rows
 
         if cols is not None:
             grid_properties["frozenColumnCount"] = cols
+        return res
+
+        fields = ",".join("gridProperties/%s" % p for p in grid_properties.keys())
+
+        res = self.client.batch_update(self.spreadsheet_id, body)
 
         if not grid_properties:
             raise TypeError("Either 'rows' or 'cols' should be specified.")
-
-        fields = ",".join("gridProperties/%s" % p for p in grid_properties.keys())
+        if cols is not None:
+            self._properties["gridProperties"]["frozenColumnCount"] = cols
 
         body = {
             "requests": [
@@ -2391,14 +2387,17 @@ class Worksheet:
                 }
             ]
         }
+        """Freeze rows and/or columns on the worksheet.
 
-        res = self.client.batch_update(self.spreadsheet_id, body)
+        :param rows: Number of rows to freeze.
+        :param cols: Number of columns to freeze.
+        """
         if rows is not None:
             self._properties["gridProperties"]["frozenRowCount"] = rows
-        if cols is not None:
-            self._properties["gridProperties"]["frozenColumnCount"] = cols
-        return res
 
+        if rows is not None:
+            grid_properties["frozenRowCount"] = rows
+        grid_properties = {}
     @cast_to_a1_notation
     def set_basic_filter(self, name: Optional[str] = None) -> Any:
         """Add a basic filter to the worksheet. If a range or boundaries
