@@ -2752,38 +2752,39 @@ class Worksheet:
 
         .. versionadded:: 5.9
         """
+        if not notes:
+            return
 
-        # No need to type lower than the sequence, it's internal only
-        body: MutableMapping[str, List[Any]] = {"requests": []}
+        requests = []
 
-        for range, content in notes.items():
-            if not isinstance(content, str):
-                raise TypeError(
-                    "Only string allowed as content for a note: '{} - {}'".format(
-                        range, content
-                    )
-                )
-
-            req = {
+        for cell, content in notes.items():
+            row, col = a1_to_rowcol(cell)
+        
+            requests.append({
                 "updateCells": {
-                    "range": a1_range_to_grid_range(range, self.id),
-                    "fields": "note",
+                    "range": {
+                        "sheetId": self.id,
+                        "startRowIndex": row - 1,
+                        "endRowIndex": row,
+                        "startColumnIndex": col - 1,
+                        "endColumnIndex": col,
+                    },
                     "rows": [
                         {
                             "values": [
                                 {
-                                    "note": content,
-                                },
-                            ],
-                        },
+                                    "note": content
+                                }
+                            ]
+                        }
                     ],
-                },
-            }
+                    "fields": "note"
+                }
+            })
 
-            body["requests"].append(req)
-
-        self.client.batch_update(self.spreadsheet_id, body)
-
+        if requests:
+            body = {"requests": requests}
+            self.client.batch_update(self.spreadsheet_id, body)
     @cast_to_a1_notation
     def update_note(self, cell: str, content: str) -> None:
         """Update the content of the note located at `cell`.
