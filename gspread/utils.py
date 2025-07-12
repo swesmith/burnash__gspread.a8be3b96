@@ -299,13 +299,9 @@ def numericise(
     return numericised
 
 
-def numericise_all(
-    values: List[AnyStr],
-    empty2zero: bool = False,
-    default_blank: Any = "",
-    allow_underscores_in_numeric_literals: bool = False,
-    ignore: List[int] = [],
-) -> List[Optional[Union[int, float, AnyStr]]]:
+def numericise_all(values: List[AnyStr], empty2zero: bool=False,
+    default_blank: Any='', allow_underscores_in_numeric_literals: bool=
+    False, ignore: List[int]=[]) ->List[Optional[Union[int, float, AnyStr]]]:
     """Returns a list of numericised values from strings except those from the
     row specified as ignore.
 
@@ -319,25 +315,18 @@ def numericise_all(
     :param list ignore: List of ints of indices of the row (index 1) to ignore
         numericising.
     """
-    # in case someone explicitly passes `None` as ignored list
-    ignore = ignore or []
-
-    numericised_list = [
-        (
-            values[index]
-            if index + 1 in ignore
-            else numericise(
-                values[index],
+    result = []
+    for i, value in enumerate(values):
+        if i + 1 in ignore:  # +1 because indices in ignore are 1-based
+            result.append(value)
+        else:
+            result.append(numericise(
+                value, 
                 empty2zero=empty2zero,
                 default_blank=default_blank,
-                allow_underscores_in_numeric_literals=allow_underscores_in_numeric_literals,
-            )
-        )
-        for index in range(len(values))
-    ]
-
-    return numericised_list
-
+                allow_underscores_in_numeric_literals=allow_underscores_in_numeric_literals
+            ))
+    return result
 
 def rowcol_to_a1(row: int, col: int) -> str:
     """Translates a row and column cell address to A1 notation.
