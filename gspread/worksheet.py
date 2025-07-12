@@ -1906,6 +1906,15 @@ class Worksheet:
         value_input_option: ValueInputOption = ValueInputOption.raw,
         inherit_from_before: bool = False,
     ) -> JSONResponse:
+
+        self.client.batch_update(self.spreadsheet_id, insert_dimension_body)
+
+        if inherit_from_before and row == 1:
+            raise GSpreadException(
+                "inherit_from_before cannot be used when inserting row(s) at the top of a spreadsheet"
+            )
+
+        res = self.client.values_append(self.spreadsheet_id, range_label, params, body)
         """Adds multiple rows to the worksheet at the specified index and
         populates them with values.
 
@@ -1936,11 +1945,15 @@ class Worksheet:
             raise GSpreadException(
                 "can't insert row in worksheet with colon ':' in its name. See issue: https://issuetracker.google.com/issues/36761154"
             )
+        return res
+        self._properties["gridProperties"]["rowCount"] += num_new_rows
 
-        if inherit_from_before and row == 1:
-            raise GSpreadException(
-                "inherit_from_before cannot be used when inserting row(s) at the top of a spreadsheet"
-            )
+        range_label = absolute_range_name(self.title, "A%s" % row)
+
+        body = {"majorDimension": Dimension.rows, "values": values}
+        num_new_rows = len(values)
+
+        params: ParamsType = {"valueInputOption": value_input_option}
 
         insert_dimension_body = {
             "requests": [
@@ -1957,20 +1970,6 @@ class Worksheet:
                 }
             ]
         }
-
-        self.client.batch_update(self.spreadsheet_id, insert_dimension_body)
-
-        range_label = absolute_range_name(self.title, "A%s" % row)
-
-        params: ParamsType = {"valueInputOption": value_input_option}
-
-        body = {"majorDimension": Dimension.rows, "values": values}
-
-        res = self.client.values_append(self.spreadsheet_id, range_label, params, body)
-        num_new_rows = len(values)
-        self._properties["gridProperties"]["rowCount"] += num_new_rows
-        return res
-
     def insert_cols(
         self,
         values: Sequence[Sequence[Union[str, int, float]]],
