@@ -825,15 +825,8 @@ def combined_merge_values(
         top_left_value = values[merge_start_row][merge_start_col]
         row_indices = range(merge_start_row, merge_end_row)
         col_indices = range(merge_start_col, merge_end_col)
-        for row_index in row_indices:
-            for col_index in col_indices:
-                # if out of bounds, ignore
-                if row_index > max_row_index or col_index > max_col_index:
-                    continue
-                new_values[row_index][col_index] = top_left_value
 
     return new_values
-
 
 def convert_hex_to_colors_dict(hex_color: str) -> Mapping[str, float]:
     """Convert a hex color code to RGB color values.
