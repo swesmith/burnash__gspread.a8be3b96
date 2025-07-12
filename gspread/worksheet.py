@@ -493,16 +493,11 @@ class Worksheet:
             return_type=return_type,
         )
 
-    def get_all_records(
-        self,
-        head: int = 1,
-        expected_headers: Optional[List[str]] = None,
-        value_render_option: Optional[ValueRenderOption] = None,
-        default_blank: Any = "",
-        numericise_ignore: Iterable[Union[str, int]] = [],
-        allow_underscores_in_numeric_literals: bool = False,
-        empty2zero: bool = False,
-    ) -> List[Dict[str, Union[int, float, str]]]:
+    def get_all_records(self, head: int=1, expected_headers: Optional[List[str]
+        ]=None, value_render_option: Optional[ValueRenderOption]=None,
+        default_blank: Any='', numericise_ignore: Iterable[Union[str, int]]=[],
+        allow_underscores_in_numeric_literals: bool=False, empty2zero: bool=False
+        ) ->List[Dict[str, Union[int, float, str]]]:
         """Returns a list of dictionaries, all of them having the contents of
         the spreadsheet with the head row as keys and each of these
         dictionaries holding the contents of subsequent rows of cells as
@@ -558,56 +553,30 @@ class Worksheet:
                 {"A1": "A11", "B2": "B12", "C3": "C13"}
             ]
         """
-        entire_sheet = self.get(
-            value_render_option=value_render_option,
-            pad_values=True,
-        )
-        if entire_sheet == [[]]:
-            # see test_get_all_records_with_all_values_blank
-            #  we don't know the length of the sheet so we return []
+        values = self.get_all_values(value_render_option=value_render_option)
+    
+        if not values:
             return []
-
-        keys = entire_sheet[head - 1]
-        values = entire_sheet[head:]
-
-        if expected_headers is None:
-            # all headers must be unique
-            header_row_is_unique = len(keys) == len(set(keys))
-            if not header_row_is_unique:
-                raise GSpreadException(
-                    "the header row in the worksheet is not unique, "
-                    "try passing 'expected_headers' to get_all_records"
-                )
-        else:
-            # all expected headers must be unique
-            expected_headers_are_unique = len(expected_headers) == len(
-                set(expected_headers)
-            )
-            if not expected_headers_are_unique:
-                raise GSpreadException("the given 'expected_headers' are not uniques")
-            # expected headers must be a subset of the actual headers
-            if not all(header in keys for header in expected_headers):
-                raise GSpreadException(
-                    "the given 'expected_headers' contains unknown headers: "
-                    f"{set(expected_headers) - set(keys)}"
-                )
-
-        if numericise_ignore == ["all"]:
-            pass
-        else:
-            values = [
-                numericise_all(
-                    row,
-                    empty2zero,
-                    default_blank,
-                    allow_underscores_in_numeric_literals,
-                    numericise_ignore,  # type: ignore
-                )
-                for row in values
-            ]
-
-        return to_records(keys, values)
-
+    
+        # Get the header row and all data rows
+        header_row = values[head-1] if head <= len(values) else []
+        data = values[head:] if head < len(values) else []
+    
+        # Check if expected_headers is provided and validate
+        if expected_headers is not None:
+            if len(set(expected_headers)) != len(expected_headers):
+                raise ValueError("expected_headers contains duplicate values")
+    
+        # Convert the data to records
+        return to_records(
+            data, 
+            header_row, 
+            default_blank=default_blank,
+            numericise_ignore=numericise_ignore,
+            expected_headers=expected_headers,
+            allow_underscores_in_numeric_literals=allow_underscores_in_numeric_literals,
+            empty2zero=empty2zero
+        )
     def get_all_cells(self) -> List[Cell]:
         """Returns a list of all `Cell` of the current sheet."""
 
