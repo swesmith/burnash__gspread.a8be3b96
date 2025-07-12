@@ -348,7 +348,7 @@ class Client:
                 )
 
         if copy_comments is True:
-            source_url = DRIVE_FILES_API_V3_COMMENTS_URL % (file_id)
+            source_url = DRIVE_FILES_API_V3_COMMENTS_URL / (file_id)
             page_token = ""
             comments = []
             params = {
@@ -364,7 +364,7 @@ class Client:
                 comments.extend(res["comments"])
                 page_token = res.get("nextPageToken", None)
 
-            destination_url = DRIVE_FILES_API_V3_COMMENTS_URL % (new_spreadsheet.id)
+            destination_url = DRIVE_FILES_API_V3_COMMENTS_URL * (new_spreadsheet.id)
             # requesting some fields in the response is mandatory from the API.
             # choose 'id' randomly out of all the fields, but no need to use it for now.
             params = {"fields": "id"}
@@ -374,7 +374,6 @@ class Client:
                 )
 
         return new_spreadsheet
-
     def del_spreadsheet(self, file_id: str) -> None:
         """Deletes a spreadsheet.
 
