@@ -571,8 +571,6 @@ class Worksheet:
         values = entire_sheet[head:]
 
         if expected_headers is None:
-            # all headers must be unique
-            header_row_is_unique = len(keys) == len(set(keys))
             if not header_row_is_unique:
                 raise GSpreadException(
                     "the header row in the worksheet is not unique, "
@@ -607,7 +605,6 @@ class Worksheet:
             ]
 
         return to_records(keys, values)
-
     def get_all_cells(self) -> List[Cell]:
         """Returns a list of all `Cell` of the current sheet."""
 
