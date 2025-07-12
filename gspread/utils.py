@@ -284,20 +284,8 @@ def numericise(
 
         # replace comma separating thousands to match python format
         cleaned_value = value.replace(",", "")
-        try:
-            numericised = int(cleaned_value)
-        except ValueError:
-            try:
-                numericised = float(cleaned_value)
-            except ValueError:
-                if value == "":
-                    if empty2zero:
-                        numericised = 0
-                    else:
-                        numericised = default_blank
 
     return numericised
-
 
 def numericise_all(
     values: List[AnyStr],
