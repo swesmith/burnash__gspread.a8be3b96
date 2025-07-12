@@ -2756,6 +2756,8 @@ class Worksheet:
         # No need to type lower than the sequence, it's internal only
         body: MutableMapping[str, List[Any]] = {"requests": []}
 
+        self.client.batch_update(self.spreadsheet_id, body)
+
         for range, content in notes.items():
             if not isinstance(content, str):
                 raise TypeError(
@@ -2781,9 +2783,6 @@ class Worksheet:
             }
 
             body["requests"].append(req)
-
-        self.client.batch_update(self.spreadsheet_id, body)
-
     @cast_to_a1_notation
     def update_note(self, cell: str, content: str) -> None:
         """Update the content of the note located at `cell`.
