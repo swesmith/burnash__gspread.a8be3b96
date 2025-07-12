@@ -1489,10 +1489,9 @@ class Worksheet:
         :param int rows: (optional) New number of rows.
         :param int cols: (optional) New number columns.
         """
-        grid_properties = {}
 
         if rows is not None:
-            grid_properties["rowCount"] = rows
+            pass
 
         if cols is not None:
             grid_properties["columnCount"] = cols
@@ -1515,14 +1514,11 @@ class Worksheet:
                 }
             ]
         }
-
-        res = self.client.batch_update(self.spreadsheet_id, body)
         if rows is not None:
             self._properties["gridProperties"]["rowCount"] = rows
         if cols is not None:
             self._properties["gridProperties"]["columnCount"] = cols
         return res
-
     def sort(
         self, *specs: Tuple[int, Literal["asc", "des"]], range: Optional[str] = None
     ) -> JSONResponse:
