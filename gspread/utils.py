@@ -799,8 +799,6 @@ def combined_merge_values(
     :rtype: list(list(any))
     """
     merges = worksheet_metadata.get("merges", [])
-    # each merge has "startRowIndex", "endRowIndex", "startColumnIndex", "endColumnIndex
-    new_values = [list(row) for row in values]
 
     # max row and column indices
     max_row_index = len(values) - 1
@@ -833,7 +831,6 @@ def combined_merge_values(
                 new_values[row_index][col_index] = top_left_value
 
     return new_values
-
 
 def convert_hex_to_colors_dict(hex_color: str) -> Mapping[str, float]:
     """Convert a hex color code to RGB color values.
