@@ -263,14 +263,9 @@ class Client:
 
         return self.http_client.export(file_id=file_id, format=format)
 
-    def copy(
-        self,
-        file_id: str,
-        title: Optional[str] = None,
-        copy_permissions: bool = False,
-        folder_id: Optional[str] = None,
-        copy_comments: bool = True,
-    ) -> Spreadsheet:
+    def copy(self, file_id: str, title: Optional[str]=None, copy_permissions:
+        bool=False, folder_id: Optional[str]=None, copy_comments: bool=True
+        ) ->Spreadsheet:
         """Copies a spreadsheet.
 
         :param str file_id: A key of a spreadsheet to copy.
@@ -306,75 +301,89 @@ class Client:
            when you try to copy a spreadsheet.
 
         """
-        url = "{}/{}/copy".format(DRIVE_FILES_API_V3_URL, file_id)
-
-        payload: Dict[str, Any] = {
-            "name": title,
-            "mimeType": MimeType.google_sheets,
-        }
-
-        if folder_id is not None:
-            payload["parents"] = [folder_id]
-
-        params: ParamsType = {"supportsAllDrives": True}
+        url = f"{DRIVE_FILES_API_V3_URL}/{file_id}/copy"
+    
+        payload = {}
+        if title:
+            payload["name"] = title
+    
+        params = {"supportsAllDrives": True}
+    
+        # Create the copy
         r = self.http_client.request("post", url, json=payload, params=params)
-        spreadsheet_id = r.json()["id"]
-
-        new_spreadsheet = self.open_by_key(spreadsheet_id)
-
-        if copy_permissions is True:
-            original = self.open_by_key(file_id)
-
-            permissions = original.list_permissions()
-            for p in permissions:
-                if p.get("deleted"):
-                    continue
-
-                # In case of domain type the domain extract the domain
-                # In case of user/group extract the emailAddress
-                # Otherwise use None for type 'Anyone'
-
-                email_or_domain = ""
-                if str(p["type"]) == "domain":
-                    email_or_domain = str(p["domain"])
-                elif str(p["type"]) in ("user", "group"):
-                    email_or_domain = str(p["emailAddress"])
-
-                new_spreadsheet.share(
-                    email_address=email_or_domain,
-                    perm_type=str(p["type"]),
-                    role=str(p["role"]),
-                    notify=False,
-                )
-
-        if copy_comments is True:
-            source_url = DRIVE_FILES_API_V3_COMMENTS_URL % (file_id)
-            page_token = ""
-            comments = []
-            params = {
-                "fields": "comments/content,comments/anchor,nextPageToken",
-                "includeDeleted": False,
-                "pageSize": 100,  # API limit to maximum 100
+        new_spreadsheet_id = r.json()["id"]
+    
+        # If folder_id is specified, move the file to that folder
+        if folder_id:
+            move_url = f"{DRIVE_FILES_API_V3_URL}/{new_spreadsheet_id}"
+            file_metadata = self.http_client.request("get", move_url, params=params).json()
+        
+            # Get current parents
+            parents = file_metadata.get("parents", [])
+        
+            # Add the new folder and remove old ones
+            move_params = {
+                "addParents": folder_id,
+                "removeParents": ",".join(parents),
+                "supportsAllDrives": True
             }
-
-            while page_token is not None:
-                params["pageToken"] = page_token
-                res = self.http_client.request("get", source_url, params=params).json()
-
-                comments.extend(res["comments"])
-                page_token = res.get("nextPageToken", None)
-
-            destination_url = DRIVE_FILES_API_V3_COMMENTS_URL % (new_spreadsheet.id)
-            # requesting some fields in the response is mandatory from the API.
-            # choose 'id' randomly out of all the fields, but no need to use it for now.
-            params = {"fields": "id"}
-            for comment in comments:
-                self.http_client.request(
-                    "post", destination_url, json=comment, params=params
+        
+            self.http_client.request("patch", move_url, params=move_params)
+    
+        # Copy permissions if requested
+        if copy_permissions:
+            permissions = self.list_permissions(file_id)
+        
+            for permission in permissions:
+                # Skip permissions that don't have necessary fields
+                if "type" not in permission or "role" not in permission:
+                    continue
+                
+                perm_type = permission["type"]
+                role = permission["role"]
+            
+                # Skip owner permission as it can't be copied
+                if role == "owner":
+                    continue
+                
+                value = permission.get("emailAddress", None)
+            
+                # Insert the permission to the new file
+                self.insert_permission(
+                    new_spreadsheet_id,
+                    value=value,
+                    perm_type=perm_type,
+                    role=role,
+                    notify=False
                 )
-
-        return new_spreadsheet
-
+    
+        # Copy comments if requested
+        if copy_comments:
+            # Get comments from the original file
+            comments_url = f"{DRIVE_FILES_API_V3_COMMENTS_URL(file_id)}"
+            comments_params = {"fields": "*"}
+        
+            response = self.http_client.request("get", comments_url, params=comments_params)
+        
+            if response.status_code == 200:
+                comments_data = response.json()
+            
+                if "comments" in comments_data:
+                    # For each comment, create a new comment in the copied file
+                    for comment in comments_data["comments"]:
+                        if "content" in comment:
+                            new_comment_url = f"{DRIVE_FILES_API_V3_COMMENTS_URL(new_spreadsheet_id)}"
+                            comment_payload = {"content": comment["content"]}
+                        
+                            self.http_client.request(
+                                "post", 
+                                new_comment_url, 
+                                json=comment_payload,
+                                params={"fields": "*"}
+                            )
+    
+        # Return the new spreadsheet
+        return self.open_by_key(new_spreadsheet_id)
     def del_spreadsheet(self, file_id: str) -> None:
         """Deletes a spreadsheet.
 
