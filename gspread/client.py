@@ -90,42 +90,47 @@ class Client:
         files, _ = self._list_spreadsheet_files(title=title, folder_id=folder_id)
         return files
 
-    def _list_spreadsheet_files(
-        self, title: Optional[str] = None, folder_id: Optional[str] = None
-    ) -> Tuple[List[Dict[str, Any]], Response]:
-        files = []
-        page_token = ""
-        url = DRIVE_FILES_API_V3_URL
-
-        query = f'mimeType="{MimeType.google_sheets}"'
+    def _list_spreadsheet_files(self, title: Optional[str]=None, folder_id:
+        Optional[str]=None) ->Tuple[List[Dict[str, Any]], Response]:
+        """List spreadsheet files with optional filtering by title and folder ID.
+    
+        Returns a tuple containing:
+        - List of spreadsheet files as dictionaries
+        - The API response object
+    
+        This is an internal method used by list_spreadsheet_files().
+        """
+        query = f"mimeType='{MimeType.google_sheets}'"
+    
         if title:
-            query += f' and name = "{title}"'
+            query += f" and name='{title}'"
+    
         if folder_id:
-            query += f' and parents in "{folder_id}"'
-
+            query += f" and '{folder_id}' in parents"
+    
         params: ParamsType = {
             "q": query,
-            "pageSize": 1000,
+            "fields": "files(id,name,createdTime,modifiedTime),nextPageToken",
             "supportsAllDrives": True,
             "includeItemsFromAllDrives": True,
-            "fields": "kind,nextPageToken,files(id,name,createdTime,modifiedTime)",
         }
-
-        while True:
+    
+        files = []
+        page_token = ""
+    
+        while page_token is not None:
             if page_token:
                 params["pageToken"] = page_token
-
-            response = self.http_client.request("get", url, params=params)
+            
+            response = self.http_client.request(
+                "get", DRIVE_FILES_API_V3_URL, params=params
+            )
+        
             response_json = response.json()
-            files.extend(response_json["files"])
-
+            files.extend(response_json.get("files", []))
             page_token = response_json.get("nextPageToken", None)
-
-            if page_token is None:
-                break
-
+    
         return files, response
-
     def open(self, title: str, folder_id: Optional[str] = None) -> Spreadsheet:
         """Opens a spreadsheet.
 
