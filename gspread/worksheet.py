@@ -2648,11 +2648,8 @@ class Worksheet:
 
         return self.client.batch_update(self.spreadsheet_id, {"requests": requests})
 
-    def get_notes(
-        self,
-        default_empty_value: Optional[str] = "",
-        grid_range: Optional[str] = None,
-    ) -> List[List[str]]:
+    def get_notes(self, default_empty_value: Optional[str]='', grid_range:
+        Optional[str]=None) ->List[List[str]]:
         """Returns a list of lists containing all notes in the sheet or range.
 
         .. note::
@@ -2695,23 +2692,43 @@ class Worksheet:
                 ["", "B2"]
             ]
         """
-        params: ParamsType = {
-            "fields": "sheets.data.rowData.values.note",
-            "ranges": absolute_range_name(self.title, grid_range),
+        # Determine the range to fetch
+        if grid_range:
+            absolute_range = absolute_range_name(self.title, grid_range)
+        else:
+            absolute_range = absolute_range_name(self.title)
+    
+        # Fetch the sheet data with notes
+        params = {
+            "ranges": absolute_range,
+            "fields": "sheets/data/rowData/values/note"
         }
-
-        res = self.client.spreadsheets_get(self.spreadsheet_id, params)
-
-        # access 0th sheet because we specified a sheet with params["ranges"] above
-        data = res["sheets"][0]["data"][0].get("rowData", [{}])
-        notes: List[List[str]] = []
-        for row in data:
-            notes.append([])
-            for cell in row.get("values", []):
-                notes[-1].append(cell.get("note", default_empty_value))
-
-        return notes
-
+    
+        response = self.client.spreadsheets_get(self.spreadsheet_id, params)
+    
+        # Process the response to extract notes
+        result = []
+    
+        try:
+            sheet_data = response['sheets'][0]['data'][0]
+            if 'rowData' in sheet_data:
+                for row_data in sheet_data['rowData']:
+                    row_notes = []
+                    if 'values' in row_data:
+                        for cell in row_data['values']:
+                            if 'note' in cell:
+                                row_notes.append(cell['note'])
+                            else:
+                                row_notes.append(default_empty_value)
+                
+                    # Only add non-empty rows to the result
+                    if row_notes:
+                        result.append(row_notes)
+        except (KeyError, IndexError):
+            # Return empty list if no notes found
+            pass
+    
+        return result
     def get_note(self, cell: str) -> str:
         """Get the content of the note located at `cell`, or the empty string if the
         cell does not have a note.
