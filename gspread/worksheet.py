@@ -942,8 +942,6 @@ class Worksheet:
             # Return cell values without calculating formulas
             worksheet.get('A2:B4', value_render_option=ValueRenderOption.formula)
         """
-        # do not override the given range name with the build up range name for the actual request
-        get_range_name = absolute_range_name(self.title, range_name)
 
         params: ParamsType = {
             "majorDimension": major_dimension,
@@ -981,10 +979,8 @@ class Worksheet:
                 ss_named_range = finditem(
                     lambda x: x["name"] == range_name, named_ranges
                 )
-                grid_range = ss_named_range.get("range", {})
             # norrmal range_name, i.e., A1:B2
             elif range_name is not None:
-                a1 = get_a1_from_absolute_range(range_name)
                 grid_range = a1_range_to_grid_range(a1)
             # no range_name, i.e., all values
             else:
@@ -1007,7 +1003,6 @@ class Worksheet:
             grid_range = a1_range_to_grid_range(a1_range)
             rows = grid_range["endRowIndex"] - grid_range["startRowIndex"]
             cols = grid_range["endColumnIndex"] - grid_range["startColumnIndex"]
-            values = fill_gaps(values, rows=rows, cols=cols)
 
         if return_type is GridRangeType.ValueRange:
             response["values"] = values
@@ -1015,7 +1010,6 @@ class Worksheet:
         if return_type is GridRangeType.ListOfLists:
             return values
         raise ValueError("return_type must be either ValueRange or ListOfLists")
-
     def batch_get(
         self,
         ranges: Iterable[str],
