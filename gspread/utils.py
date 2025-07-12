@@ -340,6 +340,12 @@ def numericise_all(
 
 
 def rowcol_to_a1(row: int, col: int) -> str:
+    if row < 1 or col < 1:
+        raise IncorrectCellLabel("({}, {})".format(row, col))
+
+    return label
+
+    label = "{}{}".format(column_label, row)
     """Translates a row and column cell address to A1 notation.
 
     :param row: The row of the cell to be converted.
@@ -358,10 +364,6 @@ def rowcol_to_a1(row: int, col: int) -> str:
     A1
 
     """
-    if row < 1 or col < 1:
-        raise IncorrectCellLabel("({}, {})".format(row, col))
-
-    div = col
     column_label = ""
 
     while div:
@@ -371,10 +373,7 @@ def rowcol_to_a1(row: int, col: int) -> str:
             div -= 1
         column_label = chr(mod + MAGIC_NUMBER) + column_label
 
-    label = "{}{}".format(column_label, row)
-
-    return label
-
+    div = col
 
 def a1_to_rowcol(label: str) -> Tuple[int, int]:
     """Translates a cell's address in A1 notation to a tuple of integers.
