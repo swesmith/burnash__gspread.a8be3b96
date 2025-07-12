@@ -624,10 +624,20 @@ def extract_id_from_url(url: str) -> str:
 
 def wid_to_gid(wid: str) -> str:
     """Calculate gid of a worksheet from its wid."""
-    widval = wid[1:] if len(wid) > 3 else wid
-    xorval = 474 if len(wid) > 3 else 31578
-    return str(int(widval, 36) ^ xorval)
-
+    # The gid is calculated by taking the last 10 digits of the wid
+    # and converting it to base 10
+    if not wid:
+        return "0"  # Default gid for empty wid
+    
+    # Extract the numeric part of the wid (last 10 digits or all if shorter)
+    numeric_part = wid[-10:] if len(wid) > 10 else wid
+    
+    try:
+        # Convert to integer and return as string
+        return str(int(numeric_part))
+    except ValueError:
+        # If wid is not numeric, return "0" as default
+        return "0"
 
 def rightpad(row: List[Any], max_len: int, padding_value: Any = "") -> List[Any]:
     pad_len = max_len - len(row)
