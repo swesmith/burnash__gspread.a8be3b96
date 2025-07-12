@@ -836,6 +836,25 @@ def combined_merge_values(
 
 
 def convert_hex_to_colors_dict(hex_color: str) -> Mapping[str, float]:
+
+    if len(hex_color) != 6:
+        raise ValueError("Hex color code must be in the format '#RRGGBB'.")
+
+    # Expand 3 character hex.
+    if len(hex_color) == 3:
+        hex_color = "".join([char * 2 for char in hex_color])
+
+    try:
+        rgb_color = {
+            "red": int(hex_color[0:2], 16) / 255,
+            "green": int(hex_color[2:4], 16) / 255,
+            "blue": int(hex_color[4:6], 16) / 255,
+        }
+
+        return rgb_color
+    except ValueError as ex:
+        raise ValueError(f"Invalid character in hex color string: #{hex_color}") from ex
+    hex_color = hex_color.lstrip("#")
     """Convert a hex color code to RGB color values.
 
     :param str hex_color: Hex color code in the format "#RRGGBB".
@@ -854,32 +873,12 @@ def convert_hex_to_colors_dict(hex_color: str) -> Mapping[str, float]:
         {'red': 0.2, 'green': 0.0, 'blue': 0.8}
 
     """
-    hex_color = hex_color.lstrip("#")
 
     # Google API ColorStyle Reference:
     # "The alpha value in the Color object isn't generally supported."
     # https://developers.google.com/sheets/api/reference/rest/v4/spreadsheets/other#colorstyle
     if len(hex_color) == 8:
         hex_color = hex_color[:-2]
-
-    # Expand 3 character hex.
-    if len(hex_color) == 3:
-        hex_color = "".join([char * 2 for char in hex_color])
-
-    if len(hex_color) != 6:
-        raise ValueError("Hex color code must be in the format '#RRGGBB'.")
-
-    try:
-        rgb_color = {
-            "red": int(hex_color[0:2], 16) / 255,
-            "green": int(hex_color[2:4], 16) / 255,
-            "blue": int(hex_color[4:6], 16) / 255,
-        }
-
-        return rgb_color
-    except ValueError as ex:
-        raise ValueError(f"Invalid character in hex color string: #{hex_color}") from ex
-
 
 def convert_colors_to_hex_value(
     red: float = 0.0, green: float = 0.0, blue: float = 0.0
