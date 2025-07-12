@@ -317,15 +317,10 @@ class Client:
             payload["parents"] = [folder_id]
 
         params: ParamsType = {"supportsAllDrives": True}
-        r = self.http_client.request("post", url, json=payload, params=params)
         spreadsheet_id = r.json()["id"]
-
-        new_spreadsheet = self.open_by_key(spreadsheet_id)
 
         if copy_permissions is True:
             original = self.open_by_key(file_id)
-
-            permissions = original.list_permissions()
             for p in permissions:
                 if p.get("deleted"):
                     continue
@@ -336,7 +331,7 @@ class Client:
 
                 email_or_domain = ""
                 if str(p["type"]) == "domain":
-                    email_or_domain = str(p["domain"])
+                    pass
                 elif str(p["type"]) in ("user", "group"):
                     email_or_domain = str(p["emailAddress"])
 
@@ -359,7 +354,6 @@ class Client:
 
             while page_token is not None:
                 params["pageToken"] = page_token
-                res = self.http_client.request("get", source_url, params=params).json()
 
                 comments.extend(res["comments"])
                 page_token = res.get("nextPageToken", None)
@@ -374,7 +368,6 @@ class Client:
                 )
 
         return new_spreadsheet
-
     def del_spreadsheet(self, file_id: str) -> None:
         """Deletes a spreadsheet.
 
