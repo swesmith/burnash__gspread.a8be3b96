@@ -1517,12 +1517,9 @@ class Worksheet:
         }
 
         res = self.client.batch_update(self.spreadsheet_id, body)
-        if rows is not None:
-            self._properties["gridProperties"]["rowCount"] = rows
         if cols is not None:
             self._properties["gridProperties"]["columnCount"] = cols
         return res
-
     def sort(
         self, *specs: Tuple[int, Literal["asc", "des"]], range: Optional[str] = None
     ) -> JSONResponse:
