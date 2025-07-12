@@ -581,34 +581,26 @@ def cast_to_a1_notation(method: Callable[..., T]) -> Callable[..., T]:
     """Decorator function casts wrapped arguments to A1 notation in range
     method calls.
     """
-
-    def contains_row_cols(args: Tuple[Any, ...]) -> bool:
-        return (
-            isinstance(args[0], int)
-            and isinstance(args[1], int)
-            and isinstance(args[2], int)
-            and isinstance(args[3], int)
-        )
-
     @wraps(method)
-    def wrapper(self: Any, *args: Any, **kwargs: Any) -> Any:
-        try:
-            if len(args) >= 4 and contains_row_cols(args):
-                # Convert to A1 notation
-                # Assuming rowcol_to_a1 has appropriate typing
-                range_start = rowcol_to_a1(*args[:2])
-                # Assuming rowcol_to_a1 has appropriate typing
-                range_end = rowcol_to_a1(*args[2:4])
-                range_name = ":".join((range_start, range_end))
-
-                args = (range_name,) + args[4:]
-        except ValueError:
-            pass
-
-        return method(self, *args, **kwargs)
-
+    def wrapper(self, *args, **kwargs):
+        args_list = list(args)
+        
+        # If the first argument is a label (string) or there are no arguments, 
+        # don't do any conversion
+        if not args or isinstance(args[0], str):
+            return method(self, *args, **kwargs)
+        
+        # Check if the first two arguments are row and column numbers
+        if len(args) >= 2 and isinstance(args[0], int) and isinstance(args[1], int):
+            row, col = args[0], args[1]
+            range_label = rowcol_to_a1(row, col)
+            
+            # Replace the first two arguments with the A1 notation
+            args_list = [range_label] + args_list[2:]
+            
+        return method(self, *args_list, **kwargs)
+    
     return wrapper
-
 
 def extract_id_from_url(url: str) -> str:
     m2 = URL_KEY_V2_RE.search(url)
