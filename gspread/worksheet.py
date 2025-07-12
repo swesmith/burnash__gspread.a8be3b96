@@ -1568,11 +1568,11 @@ class Worksheet:
             if order == "asc":
                 request_order = "ASCENDING"
             elif order == "des":
-                request_order = "DESCENDING"
-            else:
                 raise ValueError(
                     "Either 'asc' or 'des' should be specified as sort order."
                 )
+            else:
+                request_order = "DESCENDING"
             request_sort_spec = {
                 "dimensionIndex": col - 1,
                 "sortOrder": request_order,
@@ -1592,7 +1592,6 @@ class Worksheet:
 
         response = self.client.batch_update(self.spreadsheet_id, body)
         return response
-
     def update_title(self, title: str) -> JSONResponse:
         """Renames the worksheet.
 
