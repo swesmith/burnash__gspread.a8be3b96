@@ -291,13 +291,9 @@ def numericise(
                 numericised = float(cleaned_value)
             except ValueError:
                 if value == "":
-                    if empty2zero:
-                        numericised = 0
-                    else:
-                        numericised = default_blank
+                    pass
 
     return numericised
-
 
 def numericise_all(
     values: List[AnyStr],
