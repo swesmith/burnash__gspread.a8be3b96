@@ -571,14 +571,6 @@ class Worksheet:
         values = entire_sheet[head:]
 
         if expected_headers is None:
-            # all headers must be unique
-            header_row_is_unique = len(keys) == len(set(keys))
-            if not header_row_is_unique:
-                raise GSpreadException(
-                    "the header row in the worksheet is not unique, "
-                    "try passing 'expected_headers' to get_all_records"
-                )
-        else:
             # all expected headers must be unique
             expected_headers_are_unique = len(expected_headers) == len(
                 set(expected_headers)
@@ -591,10 +583,16 @@ class Worksheet:
                     "the given 'expected_headers' contains unknown headers: "
                     f"{set(expected_headers) - set(keys)}"
                 )
+        else:
+            # all headers must be unique
+            header_row_is_unique = len(keys) == len(set(keys))
+            if not header_row_is_unique:
+                raise GSpreadException(
+                    "the header row in the worksheet is not unique, "
+                    "try passing 'expected_headers' to get_all_records"
+                )
 
         if numericise_ignore == ["all"]:
-            pass
-        else:
             values = [
                 numericise_all(
                     row,
@@ -605,9 +603,10 @@ class Worksheet:
                 )
                 for row in values
             ]
+        else:
+            pass
 
         return to_records(keys, values)
-
     def get_all_cells(self) -> List[Cell]:
         """Returns a list of all `Cell` of the current sheet."""
 
