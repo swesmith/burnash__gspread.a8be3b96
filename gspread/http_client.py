@@ -324,7 +324,7 @@ class HTTPClient:
 
         return res.json()
 
-    def export(self, file_id: str, format: str = ExportFormat.PDF) -> bytes:
+    def export(self, file_id: str, format: str=ExportFormat.PDF) ->bytes:
         """Export the spreadsheet in the given format.
 
         :param str file_id: The key of the spreadsheet to export
@@ -347,17 +347,21 @@ class HTTPClient:
 
         .. _ExportFormat: https://developers.google.com/drive/api/guides/ref-export-formats
         """
-
-        if format not in ExportFormat:
-            raise UnSupportedExportFormat
-
-        url = "{}/{}/export".format(DRIVE_FILES_API_V3_URL, file_id)
-
-        params: ParamsType = {"mimeType": format}
-
-        r = self.request("get", url, params=params)
-        return r.content
-
+        if format not in ExportFormat.values():
+            raise UnSupportedExportFormat(
+                "The format '{}' is not supported for export.".format(format)
+            )
+    
+        url = f"{DRIVE_FILES_API_V3_URL}/{file_id}/export"
+    
+        params = {
+            "mimeType": format
+        }
+    
+        response = self.request("get", url, params=params)
+    
+        # Return the binary content of the exported file
+        return response.content
     def insert_permission(
         self,
         file_id: str,
