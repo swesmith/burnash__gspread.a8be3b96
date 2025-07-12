@@ -93,23 +93,8 @@ class Client:
     def _list_spreadsheet_files(
         self, title: Optional[str] = None, folder_id: Optional[str] = None
     ) -> Tuple[List[Dict[str, Any]], Response]:
-        files = []
-        page_token = ""
-        url = DRIVE_FILES_API_V3_URL
-
-        query = f'mimeType="{MimeType.google_sheets}"'
         if title:
             query += f' and name = "{title}"'
-        if folder_id:
-            query += f' and parents in "{folder_id}"'
-
-        params: ParamsType = {
-            "q": query,
-            "pageSize": 1000,
-            "supportsAllDrives": True,
-            "includeItemsFromAllDrives": True,
-            "fields": "kind,nextPageToken,files(id,name,createdTime,modifiedTime)",
-        }
 
         while True:
             if page_token:
@@ -124,8 +109,22 @@ class Client:
             if page_token is None:
                 break
 
-        return files, response
+        query = f'mimeType="{MimeType.google_sheets}"'
+        files = []
+        url = DRIVE_FILES_API_V3_URL
+        page_token = ""
 
+        return files, response
+        if folder_id:
+            query += f' and parents in "{folder_id}"'
+
+        params: ParamsType = {
+            "q": query,
+            "pageSize": 1000,
+            "supportsAllDrives": True,
+            "includeItemsFromAllDrives": True,
+            "fields": "kind,nextPageToken,files(id,name,createdTime,modifiedTime)",
+        }
     def open(self, title: str, folder_id: Optional[str] = None) -> Spreadsheet:
         """Opens a spreadsheet.
 
