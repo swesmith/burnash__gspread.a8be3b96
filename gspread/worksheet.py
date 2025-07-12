@@ -2129,9 +2129,8 @@ class Worksheet:
 
         return self.client.batch_update(self.spreadsheet_id, body)
 
-    def delete_dimension(
-        self, dimension: Dimension, start_index: int, end_index: Optional[int] = None
-    ) -> JSONResponse:
+    def delete_dimension(self, dimension: Dimension, start_index: int,
+        end_index: Optional[int]=None) ->JSONResponse:
         """Deletes multi rows from the worksheet at the specified index.
 
         :param dimension: A dimension to delete. ``Dimension.rows`` or ``Dimension.cols``.
@@ -2142,7 +2141,7 @@ class Worksheet:
             row at ``start_index``.
         """
         if end_index is None:
-            end_index = start_index
+            end_index = start_index + 1
 
         body = {
             "requests": [
@@ -2151,7 +2150,7 @@ class Worksheet:
                         "range": {
                             "sheetId": self.id,
                             "dimension": dimension,
-                            "startIndex": start_index - 1,
+                            "startIndex": start_index,
                             "endIndex": end_index,
                         }
                     }
@@ -2159,16 +2158,15 @@ class Worksheet:
             ]
         }
 
-        res = self.client.batch_update(self.spreadsheet_id, body)
-        if end_index is None:
-            end_index = start_index
-        num_deleted = end_index - start_index + 1
+        response = self.client.batch_update(self.spreadsheet_id, body)
+    
+        # Update the internal properties to reflect the changes
         if dimension == Dimension.rows:
-            self._properties["gridProperties"]["rowCount"] -= num_deleted
+            self._properties["gridProperties"]["rowCount"] -= (end_index - start_index)
         elif dimension == Dimension.cols:
-            self._properties["gridProperties"]["columnCount"] -= num_deleted
-        return res
-
+            self._properties["gridProperties"]["columnCount"] -= (end_index - start_index)
+        
+        return response
     def delete_rows(
         self, start_index: int, end_index: Optional[int] = None
     ) -> JSONResponse:
