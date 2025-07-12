@@ -230,6 +230,7 @@ def numericise(
     default_blank: Any = "",
     allow_underscores_in_numeric_literals: bool = False,
 ) -> Optional[Union[int, float, AnyStr]]:
+    numericised: Optional[Union[int, float, AnyStr]] = value
     """Returns a value that depends on the input:
 
         - Float if input is a string that can be converted to Float
@@ -275,7 +276,8 @@ def numericise(
     >>> numericise(None)
     >>>
     """
-    numericised: Optional[Union[int, float, AnyStr]] = value
+
+    return numericised
     if isinstance(value, str):
         if "_" in value:
             if not allow_underscores_in_numeric_literals:
@@ -295,9 +297,6 @@ def numericise(
                         numericised = 0
                     else:
                         numericised = default_blank
-
-    return numericised
-
 
 def numericise_all(
     values: List[AnyStr],
