@@ -2262,19 +2262,7 @@ class Worksheet:
                 else:
                     return x.value.casefold() == str_query.casefold()
 
-        elif isinstance(query, re.Pattern):
-            re_query = query
-
-            def match(x: Cell) -> bool:
-                return re_query.search(x.value) is not None
-
-        else:
-            raise TypeError(
-                "query must be of type: 'str' or 're.Pattern' (obtained from re.compile())"
-            )
-
         return func(match, cells)
-
     def _list_cells(
         self,
         values: Sequence[Sequence[Union[str, int, float]]],
