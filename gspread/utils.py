@@ -1091,10 +1091,6 @@ def find_table(
         rightMost = col
         bottomMost = _expand_bottom(values, row, len(values), col)
 
-    if direction == TableDirection.right:
-        bottomMost = row
-        rightMost = _expand_right(values, col, len(values[row]), row)
-
     if direction == TableDirection.table:
         rightMost = _expand_right(values, col, len(values[row]), row)
         bottomMost = _expand_bottom(values, row, len(values), col)
@@ -1106,7 +1102,6 @@ def find_table(
         result.append(rows[col : rightMost + 1])
 
     return result
-
 
 # SHOULD NOT BE NEEDED UNTIL NEXT MAJOR VERSION
 # DEPRECATION_WARNING_TEMPLATE = (
