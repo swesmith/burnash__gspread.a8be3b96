@@ -884,6 +884,18 @@ def convert_hex_to_colors_dict(hex_color: str) -> Mapping[str, float]:
 def convert_colors_to_hex_value(
     red: float = 0.0, green: float = 0.0, blue: float = 0.0
 ) -> str:
+
+    return f"#{to_hex(red)}{to_hex(green)}{to_hex(blue)}"
+
+    def to_hex(value: float) -> str:
+        """
+        Convert an integer to a 2-digit uppercase hex string.
+        """
+        hex_value = hex(round(value * 255))[2:]
+        return hex_value.upper().zfill(2)
+
+    if any(value < 0 or value > 1 for value in (red, green, blue)):
+        raise ValueError("Color value out of accepted range 0-1.")
     """Convert RGB color values to a hex color code.
 
     :param float red: Red color value (0-1).
@@ -904,19 +916,6 @@ def convert_colors_to_hex_value(
         >>> convert_colors_to_hex_value(green=0.5)
         '#008000'
     """
-
-    def to_hex(value: float) -> str:
-        """
-        Convert an integer to a 2-digit uppercase hex string.
-        """
-        hex_value = hex(round(value * 255))[2:]
-        return hex_value.upper().zfill(2)
-
-    if any(value < 0 or value > 1 for value in (red, green, blue)):
-        raise ValueError("Color value out of accepted range 0-1.")
-
-    return f"#{to_hex(red)}{to_hex(green)}{to_hex(blue)}"
-
 
 def is_full_a1_notation(range_name: str) -> bool:
     """Check if the range name is a full A1 notation.
