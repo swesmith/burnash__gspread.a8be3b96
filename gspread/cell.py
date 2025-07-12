@@ -69,7 +69,7 @@ class Cell:
         return self._col
 
     @property
-    def numeric_value(self) -> Optional[Union[int, float]]:
+    def numeric_value(self) ->Optional[Union[int, float]]:
         """Numeric value of this cell.
 
         Will try to numericise this cell value,
@@ -78,14 +78,9 @@ class Cell:
 
         :type: int or float
         """
-        numeric_value = numericise(self.value, default_blank=None)
-
-        # if could not convert, return None
-        if isinstance(numeric_value, int) or isinstance(numeric_value, float):
-            return numeric_value
-        else:
+        if self.value is None:
             return None
-
+        return numericise(self.value)
     @property
     def address(self) -> str:
         """Cell address in A1 notation.
