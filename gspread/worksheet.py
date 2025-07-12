@@ -819,17 +819,12 @@ class Worksheet:
 
         return data
 
-    def get(
-        self,
-        range_name: Optional[str] = None,
-        major_dimension: Optional[Dimension] = None,
-        value_render_option: Optional[ValueRenderOption] = None,
-        date_time_render_option: Optional[DateTimeOption] = None,
-        combine_merged_cells: bool = False,
-        maintain_size: bool = False,
-        pad_values: bool = False,
-        return_type: GridRangeType = GridRangeType.ValueRange,
-    ) -> Union[ValueRange, List[List[str]]]:
+    def get(self, range_name: Optional[str]=None, major_dimension: Optional[
+        Dimension]=None, value_render_option: Optional[ValueRenderOption]=None,
+        date_time_render_option: Optional[DateTimeOption]=None,
+        combine_merged_cells: bool=False, maintain_size: bool=False, pad_values:
+        bool=False, return_type: GridRangeType=GridRangeType.ValueRange) ->Union[
+        ValueRange, List[List[str]]]:
         """Reads values of a single range or a cell of a sheet.
 
         Returns a ValueRange (list of lists) containing all values from a specified range or cell
@@ -942,8 +937,7 @@ class Worksheet:
             # Return cell values without calculating formulas
             worksheet.get('A2:B4', value_render_option=ValueRenderOption.formula)
         """
-        # do not override the given range name with the build up range name for the actual request
-        get_range_name = absolute_range_name(self.title, range_name)
+        full_range_name = absolute_range_name(self.title, range_name)
 
         params: ParamsType = {
             "majorDimension": major_dimension,
@@ -951,71 +945,52 @@ class Worksheet:
             "dateTimeRenderOption": date_time_render_option,
         }
 
-        response = self.client.values_get(
-            self.spreadsheet_id, get_range_name, params=params
-        )
-
-        values = response.get("values", [[]])
-
-        if pad_values is True:
-            try:
-                values = fill_gaps(values)
-            except KeyError:
-                values = [[]]
-
-        if combine_merged_cells is True:
-            spreadsheet_meta = self.client.fetch_sheet_metadata(self.spreadsheet_id)
-            worksheet_meta = finditem(
-                lambda x: x["properties"]["title"] == self.title,
-                spreadsheet_meta["sheets"],
-            )
-
-            # deal with named ranges
-            named_ranges = spreadsheet_meta.get("namedRanges", [])
-            # if there is a named range with the name range_name
-            if any(
-                range_name == ss_namedRange["name"]
-                for ss_namedRange in named_ranges
-                if ss_namedRange.get("name")
-            ):
-                ss_named_range = finditem(
-                    lambda x: x["name"] == range_name, named_ranges
+        response = self.client.values_get(self.spreadsheet_id, full_range_name, params)
+    
+        values = response.get('values', [])
+    
+        # Handle merged cells if requested
+        if combine_merged_cells:
+            # Get merged cells data
+            merged_cells_data = self._get_sheet_property('merges', [])
+            if merged_cells_data:
+                # Convert the response range to grid range for comparison
+                response_range = get_a1_from_absolute_range(response.get('range', ''))
+                grid_range = a1_range_to_grid_range(response_range, self.id)
+            
+                # Apply merged cell values
+                values = combined_merge_values(
+                    values, 
+                    merged_cells_data, 
+                    grid_range.get('startRowIndex', 0),
+                    grid_range.get('startColumnIndex', 0)
                 )
-                grid_range = ss_named_range.get("range", {})
-            # norrmal range_name, i.e., A1:B2
-            elif range_name is not None:
-                a1 = get_a1_from_absolute_range(range_name)
-                grid_range = a1_range_to_grid_range(a1)
-            # no range_name, i.e., all values
-            else:
-                grid_range = worksheet_meta.get("basicFilter", {}).get("range", {})
-
-            values = combined_merge_values(
-                worksheet_metadata=worksheet_meta,
-                values=values,
-                start_row_index=grid_range.get("startRowIndex", 0),
-                start_col_index=grid_range.get("startColumnIndex", 0),
-            )
-
-        # In case range_name is None
-        range_name = range_name or ""
-
-        # range_name must be a full grid range so that we can guarantee
-        #  startRowIndex and endRowIndex properties
-        if maintain_size is True and is_full_a1_notation(range_name):
-            a1_range = get_a1_from_absolute_range(range_name)
-            grid_range = a1_range_to_grid_range(a1_range)
-            rows = grid_range["endRowIndex"] - grid_range["startRowIndex"]
-            cols = grid_range["endColumnIndex"] - grid_range["startColumnIndex"]
-            values = fill_gaps(values, rows=rows, cols=cols)
-
-        if return_type is GridRangeType.ValueRange:
-            response["values"] = values
-            return ValueRange.from_json(response)
-        if return_type is GridRangeType.ListOfLists:
+    
+        # Handle padding and maintaining size
+        if pad_values or maintain_size:
+            if maintain_size and range_name and ':' in range_name:
+                # If maintain_size is True, ensure the returned values match the requested range size
+                if is_full_a1_notation(range_name):
+                    grid_range = a1_range_to_grid_range(range_name, self.id)
+                    rows = grid_range.get('endRowIndex', 0) - grid_range.get('startRowIndex', 0)
+                    cols = grid_range.get('endColumnIndex', 0) - grid_range.get('startColumnIndex', 0)
+                    values = fill_gaps(values, rows, cols)
+            elif pad_values:
+                # If pad_values is True, ensure all rows have the same length
+                if values:
+                    max_cols = max(len(row) for row in values) if values else 0
+                    values = fill_gaps(values, len(values), max_cols)
+    
+        # Return in the requested format
+        if return_type == GridRangeType.ListOfLists:
             return values
-        raise ValueError("return_type must be either ValueRange or ListOfLists")
-
+        else:
+            value_range = ValueRange.from_json({
+                'range': response.get('range', ''),
+                'majorDimension': response.get('majorDimension', 'ROWS'),
+                'values': values
+            })
+            return value_range
     def batch_get(
         self,
         ranges: Iterable[str],
