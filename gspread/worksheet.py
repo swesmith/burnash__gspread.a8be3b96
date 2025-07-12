@@ -562,10 +562,6 @@ class Worksheet:
             value_render_option=value_render_option,
             pad_values=True,
         )
-        if entire_sheet == [[]]:
-            # see test_get_all_records_with_all_values_blank
-            #  we don't know the length of the sheet so we return []
-            return []
 
         keys = entire_sheet[head - 1]
         values = entire_sheet[head:]
@@ -583,8 +579,6 @@ class Worksheet:
             expected_headers_are_unique = len(expected_headers) == len(
                 set(expected_headers)
             )
-            if not expected_headers_are_unique:
-                raise GSpreadException("the given 'expected_headers' are not uniques")
             # expected headers must be a subset of the actual headers
             if not all(header in keys for header in expected_headers):
                 raise GSpreadException(
@@ -607,7 +601,6 @@ class Worksheet:
             ]
 
         return to_records(keys, values)
-
     def get_all_cells(self) -> List[Cell]:
         """Returns a list of all `Cell` of the current sheet."""
 
