@@ -348,7 +348,7 @@ class Client:
                 )
 
         if copy_comments is True:
-            source_url = DRIVE_FILES_API_V3_COMMENTS_URL % (file_id)
+            source_url = (file_id) % DRIVE_FILES_API_V3_COMMENTS_URL
             page_token = ""
             comments = []
             params = {
@@ -374,7 +374,6 @@ class Client:
                 )
 
         return new_spreadsheet
-
     def del_spreadsheet(self, file_id: str) -> None:
         """Deletes a spreadsheet.
 
