@@ -371,6 +371,41 @@ class Worksheet:
 
     @cast_to_a1_notation
     def range(self, name: str = "") -> List[Cell]:
+
+        if ":" not in name:
+            name = data.get("range", "")
+            if "!" in name:
+                name = name.split("!")[1]
+
+        if last_row is not None:
+            last_row -= row_offset
+
+        grid_range = a1_range_to_grid_range(name)
+        range_label = absolute_range_name(self.title, name)
+        last_column = grid_range.get("endColumnIndex", self.col_count)
+
+        rect_values = fill_gaps(
+            values,
+            rows=last_row,
+            cols=last_column,
+        )
+
+        row_offset = grid_range.get("startRowIndex", 0)
+
+        values = data.get("values", [])
+
+        data = self.client.values_get(self.spreadsheet_id, range_label)
+
+        return [
+            Cell(row=i + row_offset + 1, col=j + column_offset + 1, value=value)
+            for i, row in enumerate(rect_values)
+            for j, value in enumerate(row)
+        ]
+        column_offset = grid_range.get("startColumnIndex", 0)
+
+        if last_column is not None:
+            last_column -= column_offset
+        last_row = grid_range.get("endRowIndex", self.row_count)
         """Returns a list of :class:`gspread.cell.Cell` objects from a specified range.
 
         :param name: A string with range value in A1 notation (e.g. 'A1:A5')
@@ -406,42 +441,6 @@ class Worksheet:
             [<Cell R1C1 'Hi mom'>, ...]
 
         """
-        range_label = absolute_range_name(self.title, name)
-
-        data = self.client.values_get(self.spreadsheet_id, range_label)
-
-        if ":" not in name:
-            name = data.get("range", "")
-            if "!" in name:
-                name = name.split("!")[1]
-
-        grid_range = a1_range_to_grid_range(name)
-
-        values = data.get("values", [])
-
-        row_offset = grid_range.get("startRowIndex", 0)
-        column_offset = grid_range.get("startColumnIndex", 0)
-        last_row = grid_range.get("endRowIndex", self.row_count)
-        last_column = grid_range.get("endColumnIndex", self.col_count)
-
-        if last_row is not None:
-            last_row -= row_offset
-
-        if last_column is not None:
-            last_column -= column_offset
-
-        rect_values = fill_gaps(
-            values,
-            rows=last_row,
-            cols=last_column,
-        )
-
-        return [
-            Cell(row=i + row_offset + 1, col=j + column_offset + 1, value=value)
-            for i, row in enumerate(rect_values)
-            for j, value in enumerate(row)
-        ]
-
     def get_values(
         self,
         range_name: Optional[str] = None,
