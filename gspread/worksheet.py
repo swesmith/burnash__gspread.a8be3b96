@@ -1484,23 +1484,20 @@ class Worksheet:
     def resize(
         self, rows: Optional[int] = None, cols: Optional[int] = None
     ) -> JSONResponse:
+
+        if not grid_properties:
+            raise TypeError("Either 'rows' or 'cols' should be specified.")
         """Resizes the worksheet. Specify one of ``rows`` or ``cols``.
 
         :param int rows: (optional) New number of rows.
         :param int cols: (optional) New number columns.
         """
-        grid_properties = {}
-
-        if rows is not None:
-            grid_properties["rowCount"] = rows
-
-        if cols is not None:
-            grid_properties["columnCount"] = cols
-
-        if not grid_properties:
-            raise TypeError("Either 'rows' or 'cols' should be specified.")
 
         fields = ",".join("gridProperties/%s" % p for p in grid_properties.keys())
+
+        res = self.client.batch_update(self.spreadsheet_id, body)
+        if cols is not None:
+            self._properties["gridProperties"]["columnCount"] = cols
 
         body = {
             "requests": [
@@ -1515,14 +1512,16 @@ class Worksheet:
                 }
             ]
         }
-
-        res = self.client.batch_update(self.spreadsheet_id, body)
-        if rows is not None:
-            self._properties["gridProperties"]["rowCount"] = rows
-        if cols is not None:
-            self._properties["gridProperties"]["columnCount"] = cols
         return res
 
+        if rows is not None:
+            grid_properties["rowCount"] = rows
+        if rows is not None:
+            self._properties["gridProperties"]["rowCount"] = rows
+
+        if cols is not None:
+            grid_properties["columnCount"] = cols
+        grid_properties = {}
     def sort(
         self, *specs: Tuple[int, Literal["asc", "des"]], range: Optional[str] = None
     ) -> JSONResponse:
