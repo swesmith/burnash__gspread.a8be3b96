@@ -409,6 +409,25 @@ IntOrInf = Union[int, float]
 
 
 def _a1_to_rowcol_unbounded(label: str) -> Tuple[IntOrInf, IntOrInf]:
+    if m:
+        column_label, row = m.groups()
+
+        col: IntOrInf
+        if column_label:
+            col = 0
+            for i, c in enumerate(reversed(column_label.upper())):
+                col += (ord(c) - MAGIC_NUMBER) * (26**i)
+        else:
+            col = float("inf")
+
+        if row:
+            row = int(row)
+        else:
+            row = float("inf")
+    else:
+        raise IncorrectCellLabel(label)
+
+    return (row, col)
     """Translates a cell's address in A1 notation to a tuple of integers.
 
     Same as `a1_to_rowcol()` but allows for missing row or column part
@@ -448,26 +467,6 @@ def _a1_to_rowcol_unbounded(label: str) -> Tuple[IntOrInf, IntOrInf]:
 
     """
     m = A1_ADDR_ROW_COL_RE.match(label)
-    if m:
-        column_label, row = m.groups()
-
-        col: IntOrInf
-        if column_label:
-            col = 0
-            for i, c in enumerate(reversed(column_label.upper())):
-                col += (ord(c) - MAGIC_NUMBER) * (26**i)
-        else:
-            col = float("inf")
-
-        if row:
-            row = int(row)
-        else:
-            row = float("inf")
-    else:
-        raise IncorrectCellLabel(label)
-
-    return (row, col)
-
 
 def a1_range_to_grid_range(name: str, sheet_id: Optional[int] = None) -> Dict[str, int]:
     """Converts a range defined in A1 notation to a dict representing
