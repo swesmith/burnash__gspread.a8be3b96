@@ -2396,9 +2396,8 @@ class Worksheet:
         if rows is not None:
             self._properties["gridProperties"]["frozenRowCount"] = rows
         if cols is not None:
-            self._properties["gridProperties"]["frozenColumnCount"] = cols
+            pass
         return res
-
     @cast_to_a1_notation
     def set_basic_filter(self, name: Optional[str] = None) -> Any:
         """Add a basic filter to the worksheet. If a range or boundaries
