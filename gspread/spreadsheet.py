@@ -65,11 +65,6 @@ class Spreadsheet:
         return self._properties["modifiedTime"]
 
     @property
-    def timezone(self) -> str:
-        """Spreadsheet timeZone"""
-        return self._properties["timeZone"]
-
-    @property
     def locale(self) -> str:
         """Spreadsheet locale"""
         return self._properties["locale"]
@@ -139,18 +134,6 @@ class Spreadsheet:
         :rtype: dict
         """
         return self.client.values_batch_clear(self.id, params, body)
-
-    def values_get(self, range: str, params: Optional[ParamsType] = None) -> Any:
-        """Lower-level method that directly calls `GET spreadsheets/<ID>/values/<range> <https://developers.google.com/sheets/api/reference/rest/v4/spreadsheets.values/get>`_.
-
-        :param str range: The `A1 notation <https://developers.google.com/sheets/api/guides/concepts#a1_notation>`_ of the values to retrieve.
-        :param dict params: (optional) `Values Get Query parameters <https://developers.google.com/sheets/api/reference/rest/v4/spreadsheets.values/get#query-parameters>`_.
-        :returns: `Values Get Response body <https://developers.google.com/sheets/api/reference/rest/v4/spreadsheets.values/get#response-body>`_.
-        :rtype: dict
-
-        .. versionadded:: 3.0
-        """
-        return self.client.values_get(self.id, range, params=params)
 
     def values_batch_get(
         self, ranges: List[str], params: Optional[ParamsType] = None
@@ -228,30 +211,6 @@ class Spreadsheet:
         :rtype: dict
         """
         return self.client.fetch_sheet_metadata(self.id, params=params)
-
-    def get_worksheet(self, index: int) -> Worksheet:
-        """Returns a worksheet with specified `index`.
-
-        :param index: An index of a worksheet. Indexes start from zero.
-        :type index: int
-
-        :returns: an instance of :class:`gspread.worksheet.Worksheet`.
-
-        :raises:
-            :class:`~gspread.exceptions.WorksheetNotFound`: if can't find the worksheet
-
-        Example. To get third worksheet of a spreadsheet:
-
-        >>> sht = client.open('My fancy spreadsheet')
-        >>> worksheet = sht.get_worksheet(2)
-        """
-        sheet_data = self.fetch_sheet_metadata()
-
-        try:
-            properties = sheet_data["sheets"][index]["properties"]
-            return Worksheet(self, properties, self.id, self.client)
-        except (KeyError, IndexError):
-            raise WorksheetNotFound("index {} not found".format(index))
 
     def get_worksheet_by_id(self, id: Union[str, int]) -> Worksheet:
         """Returns a worksheet with specified `worksheet id`.
@@ -547,66 +506,6 @@ class Spreadsheet:
         """Lists the spreadsheet's permissions."""
         return self.client.list_permissions(self.id)
 
-    def remove_permissions(self, value: str, role: str = "any") -> List[str]:
-        """Remove permissions from a user or domain.
-
-        :param value: User or domain to remove permissions from
-        :type value: str
-        :param role: (optional) Permission to remove. Defaults to all
-                     permissions.
-        :type role: str
-
-        Example::
-
-            # Remove Otto's write permission for this spreadsheet
-            sh.remove_permissions('otto@example.com', role='writer')
-
-            # Remove all Otto's permissions for this spreadsheet
-            sh.remove_permissions('otto@example.com')
-        """
-        permission_list = self.client.list_permissions(self.id)
-
-        key = "emailAddress" if "@" in value else "domain"
-
-        filtered_id_list: List[str] = [
-            str(p["id"])
-            for p in permission_list
-            if p.get(key) == value and (p["role"] == role or role == "any")
-        ]
-
-        for permission_id in filtered_id_list:
-            self.client.remove_permission(self.id, permission_id)
-
-        return filtered_id_list
-
-    def transfer_ownership(self, permission_id: str) -> Response:
-        """Transfer the ownership of this file to a new user.
-
-        It is necessary to first create the permission with the new owner's email address,
-        get the permission ID then use this method to transfer the ownership.
-
-        .. note::
-
-           You can list all permissions using :meth:`gspread.spreadsheet.Spreadsheet.list_permissions`.
-
-        .. warning::
-
-           You can only transfer ownership to a new user, you cannot transfer ownership to a group
-           or a domain email address.
-        """
-
-        url = "{}/{}/permissions/{}".format(
-            DRIVE_FILES_API_V3_URL, self.id, permission_id
-        )
-
-        payload = {
-            # new owner must be writer in order to accept ownership by editing permissions
-            "role": "writer",
-            "pendingOwner": True,
-        }
-
-        return self.client.request("patch", url, json=payload)
-
     def accept_ownership(self, permission_id: str) -> Response:
         """Accept the pending ownership request on that file.
 
@@ -738,9 +637,3 @@ class Spreadsheet:
         """Get the lastUpdateTime metadata from the Drive API."""
         metadata = self.client.get_file_drive_metadata(self.id)
         return metadata["modifiedTime"]
-
-    def update_drive_metadata(self) -> None:
-        """Fetches the drive metadata from the Drive API
-        and updates the cached values in _properties dict."""
-        drive_metadata = self.client.get_file_drive_metadata(self._properties["id"])
-        self._properties.update(drive_metadata)
