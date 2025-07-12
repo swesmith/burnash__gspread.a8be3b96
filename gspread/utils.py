@@ -469,7 +469,8 @@ def _a1_to_rowcol_unbounded(label: str) -> Tuple[IntOrInf, IntOrInf]:
     return (row, col)
 
 
-def a1_range_to_grid_range(name: str, sheet_id: Optional[int] = None) -> Dict[str, int]:
+def a1_range_to_grid_range(name: str, sheet_id: Optional[int]=None) ->Dict[
+    str, int]:
     """Converts a range defined in A1 notation to a dict representing
     a `GridRange`_.
 
@@ -506,34 +507,44 @@ def a1_range_to_grid_range(name: str, sheet_id: Optional[int] = None) -> Dict[st
     >>> a1_range_to_grid_range('A1', sheet_id=0)
     {'sheetId': 0, 'startRowIndex': 0, 'endRowIndex': 1, 'startColumnIndex': 0, 'endColumnIndex': 1}
     """
-    start_label, _, end_label = name.partition(":")
-
-    start_row_index, start_column_index = _a1_to_rowcol_unbounded(start_label)
-
-    end_row_index, end_column_index = _a1_to_rowcol_unbounded(end_label or start_label)
-
-    if start_row_index > end_row_index:
-        start_row_index, end_row_index = end_row_index, start_row_index
-
-    if start_column_index > end_column_index:
-        start_column_index, end_column_index = end_column_index, start_column_index
-
-    grid_range = {
-        "startRowIndex": start_row_index - 1,
-        "endRowIndex": end_row_index,
-        "startColumnIndex": start_column_index - 1,
-        "endColumnIndex": end_column_index,
-    }
-
-    filtered_grid_range: Dict[str, int] = {
-        key: value for (key, value) in grid_range.items() if isinstance(value, int)
-    }
-
+    grid_range = {}
+    
     if sheet_id is not None:
-        filtered_grid_range["sheetId"] = sheet_id
-
-    return filtered_grid_range
-
+        grid_range['sheetId'] = sheet_id
+    
+    # Handle single cell case
+    if ':' not in name:
+        row, col = _a1_to_rowcol_unbounded(name)
+        
+        if not isinstance(row, float):  # If row is specified
+            grid_range['startRowIndex'] = row - 1
+            grid_range['endRowIndex'] = row
+            
+        if not isinstance(col, float):  # If column is specified
+            grid_range['startColumnIndex'] = col - 1
+            grid_range['endColumnIndex'] = col
+            
+        return grid_range
+    
+    # Handle range case (e.g., 'A1:B2')
+    start, end = name.split(':')
+    
+    start_row, start_col = _a1_to_rowcol_unbounded(start)
+    end_row, end_col = _a1_to_rowcol_unbounded(end)
+    
+    if not isinstance(start_row, float):  # If start row is specified
+        grid_range['startRowIndex'] = start_row - 1
+        
+    if not isinstance(end_row, float):  # If end row is specified
+        grid_range['endRowIndex'] = end_row
+        
+    if not isinstance(start_col, float):  # If start column is specified
+        grid_range['startColumnIndex'] = start_col - 1
+        
+    if not isinstance(end_col, float):  # If end column is specified
+        grid_range['endColumnIndex'] = end_col
+        
+    return grid_range
 
 def column_letter_to_index(column: str) -> int:
     """Converts a column letter to its numerical index.
