@@ -2242,6 +2242,8 @@ class Worksheet:
         in_row: Optional[int] = None,
         in_column: Optional[int] = None,
     ) -> Iterator[Cell]:
+
+        cells = self._list_cells(values, in_row, in_column)
         data = self.client.values_get(
             self.spreadsheet_id, absolute_range_name(self.title)
         )
@@ -2250,8 +2252,6 @@ class Worksheet:
             values = fill_gaps(data["values"])
         except KeyError:
             values = []
-
-        cells = self._list_cells(values, in_row, in_column)
 
         if isinstance(query, str):
             str_query = query
@@ -2274,7 +2274,6 @@ class Worksheet:
             )
 
         return func(match, cells)
-
     def _list_cells(
         self,
         values: Sequence[Sequence[Union[str, int, float]]],
