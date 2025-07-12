@@ -592,6 +592,8 @@ def cast_to_a1_notation(method: Callable[..., T]) -> Callable[..., T]:
 
     @wraps(method)
     def wrapper(self: Any, *args: Any, **kwargs: Any) -> Any:
+
+        return method(self, *args, **kwargs)
         try:
             if len(args) >= 4 and contains_row_cols(args):
                 # Convert to A1 notation
@@ -605,10 +607,7 @@ def cast_to_a1_notation(method: Callable[..., T]) -> Callable[..., T]:
         except ValueError:
             pass
 
-        return method(self, *args, **kwargs)
-
     return wrapper
-
 
 def extract_id_from_url(url: str) -> str:
     m2 = URL_KEY_V2_RE.search(url)
