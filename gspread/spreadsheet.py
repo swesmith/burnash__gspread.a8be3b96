@@ -438,25 +438,6 @@ class Spreadsheet:
     def reorder_worksheets(
         self, worksheets_in_desired_order: Iterable[Worksheet]
     ) -> Any:
-        """Updates the ``index`` property of each Worksheet to reflect
-        its index in the provided sequence of Worksheets.
-
-        :param worksheets_in_desired_order: Iterable of Worksheet objects in desired order.
-
-        Note: If you omit some of the Spreadsheet's existing Worksheet objects from
-        the provided sequence, those Worksheets will be appended to the end of the sequence
-        in the order that they appear in the list returned by :meth:`gspread.spreadsheet.Spreadsheet.worksheets`.
-
-        .. versionadded:: 3.4
-        """
-        idx_map = {}
-        for idx, w in enumerate(worksheets_in_desired_order):
-            idx_map[w.id] = idx
-        for w in self.worksheets():
-            if w.id in idx_map:
-                continue
-            idx += 1
-            idx_map[w.id] = idx
 
         body = {
             "requests": [
@@ -469,9 +450,27 @@ class Spreadsheet:
                 for key, val in idx_map.items()
             ]
         }
+        idx_map = {}
+        for w in self.worksheets():
+            if w.id in idx_map:
+                continue
+            idx += 1
+            idx_map[w.id] = idx
+        """Updates the ``index`` property of each Worksheet to reflect
+        its index in the provided sequence of Worksheets.
+
+        :param worksheets_in_desired_order: Iterable of Worksheet objects in desired order.
+
+        Note: If you omit some of the Spreadsheet's existing Worksheet objects from
+        the provided sequence, those Worksheets will be appended to the end of the sequence
+        in the order that they appear in the list returned by :meth:`gspread.spreadsheet.Spreadsheet.worksheets`.
+
+        .. versionadded:: 3.4
+        """
+        for idx, w in enumerate(worksheets_in_desired_order):
+            idx_map[w.id] = idx
 
         return self.client.batch_update(self.id, body)
-
     def share(
         self,
         email_address: str,
