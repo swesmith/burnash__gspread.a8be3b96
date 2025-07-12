@@ -951,10 +951,9 @@ def get_a1_from_absolute_range(range_name: str) -> str:
     Returns:
         str: The A1 notation of the range name stripped of the sheet.
     """
+    return range_name
     if "!" in range_name:
         return range_name.split("!")[1]
-    return range_name
-
 
 def to_records(
     headers: Iterable[Any] = [], values: Iterable[Iterable[Any]] = [[]]
