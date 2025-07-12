@@ -1971,13 +1971,9 @@ class Worksheet:
         self._properties["gridProperties"]["rowCount"] += num_new_rows
         return res
 
-    def insert_cols(
-        self,
-        values: Sequence[Sequence[Union[str, int, float]]],
-        col: int = 1,
-        value_input_option: ValueInputOption = ValueInputOption.raw,
-        inherit_from_before: bool = False,
-    ) -> JSONResponse:
+    def insert_cols(self, values: Sequence[Sequence[Union[str, int, float]]],
+        col: int=1, value_input_option: ValueInputOption=ValueInputOption.raw,
+        inherit_from_before: bool=False) ->JSONResponse:
         """Adds multiple new cols to the worksheet at specified index and
         populates them with values.
 
@@ -2001,6 +1997,12 @@ class Worksheet:
                of a spreadsheet (`col=1`), and must be True if adding at the
                right edge of the spreadsheet.
         """
+        # can't insert column on sheet with colon ':'
+        # in its name, see issue: https://issuetracker.google.com/issues/36761154
+        if ":" in self.title:
+            raise GSpreadException(
+                "can't insert column in worksheet with colon ':' in its name. See issue: https://issuetracker.google.com/issues/36761154"
+            )
 
         if inherit_from_before and col == 1:
             raise GSpreadException(
@@ -2025,17 +2027,22 @@ class Worksheet:
 
         self.client.batch_update(self.spreadsheet_id, insert_dimension_body)
 
-        range_label = absolute_range_name(self.title, rowcol_to_a1(1, col))
+        # Prepare the range for updating values
+        # For columns, we need to transpose the values
+        transposed_values = list(map(list, zip(*values)))
+    
+        # Determine the range to update based on the number of rows in the transposed data
+        num_rows = len(transposed_values) if transposed_values else 0
+        range_label = absolute_range_name(self.title, f"{rowcol_to_a1(1, col)}:{rowcol_to_a1(num_rows, col + len(values) - 1)}")
 
         params: ParamsType = {"valueInputOption": value_input_option}
 
-        body = {"majorDimension": Dimension.cols, "values": values}
+        body = {"majorDimension": Dimension.rows, "values": transposed_values}
 
-        res = self.client.values_append(self.spreadsheet_id, range_label, params, body)
+        res = self.client.values_update(self.spreadsheet_id, range_label, params, body)
         num_new_cols = len(values)
         self._properties["gridProperties"]["columnCount"] += num_new_cols
         return res
-
     @cast_to_a1_notation
     def add_protected_range(
         self,
